@@ -1,0 +1,87 @@
+<header class="top">
+  <div class="shell nav">
+    <a href="#" class="brand" @click.prevent="page = 'catalog'; error = ''"><span>↗</span> Бегунок</a>
+    <nav aria-label="Основное меню">
+      <button :class="{ active: page === 'catalog' }" @click="page = 'catalog'; error = ''">Каталог</button>
+      <button :class="{ active: page === 'account' }" @click="showAccount">{{ session?.accountType === 'customer' ? 'Мои заказы' : session ? 'Аккаунт' : 'Войти' }}</button>
+    </nav>
+  </div>
+</header>
+<main class="shell layout">
+  <section v-if="page === 'catalog'" aria-label="Каталог">
+    <div class="hero"><div><p>Доставка продуктов</p><h1>Всё к столу</h1></div><span aria-hidden="true">🛍️</span></div>
+    <div class="catalog-head">
+      <h2>Каталог</h2>
+      <input v-model="query" type="search" aria-label="Поиск по каталогу" placeholder="Найти продукт">
+    </div>
+    <div class="filters" aria-label="Категории">
+      <button v-for="name in categories" :key="name" :aria-pressed="name === category"
+        :class="{ active: name === category }" @click="category = name">{{ name }}</button>
+    </div>
+    <p v-if="catalogError" role="alert">{{ catalogError }} <button @click="loadCatalog">Повторить</button></p>
+    <p v-else-if="products.length && !filtered.length">По вашему запросу ничего не найдено.</p>
+    <p v-else-if="!products.length">Загружаем каталог…</p>
+    <div class="products">
+      <article v-for="p in filtered" :key="p.id" class="product">
+        <div class="product-art" :class="p.color" aria-hidden="true">{{ p.icon }}</div>
+        <div class="product-info">
+          <strong>{{ money(p.price) }}</strong>
+          <h3>{{ p.name }}</h3>
+          <small>{{ p.size }}</small>
+          <button class="add" :aria-label="'В корзину: ' + p.name" @click="change(p.id, 1)"
+            :disabled="busy || cart[p.id] >= 20">{{ cart[p.id] ? 'Добавить · ' + cart[p.id] : 'В корзину' }}</button>
+        </div>
+      </article>
+    </div>
+  </section>
+  <section v-else class="panel account">
+    <template v-if="!session">
+      <h1>{{ registering ? 'Регистрация' : 'Вход в кабинет' }}</h1>
+      <form @submit.prevent="signIn">
+        <label>Email <input v-model="email" type="email" autocomplete="email" maxlength="254" required></label>
+        <label>Пароль <input v-model="password" type="password" :autocomplete="registering ? 'new-password' : 'current-password'" :minlength="registering ? 8 : undefined" maxlength="128" required></label>
+        <button type="submit" class="primary" :disabled="busy">{{ registering ? 'Создать аккаунт' : 'Войти' }}</button>
+      </form>
+      <button class="link" :disabled="busy" @click="registering = !registering; error = ''">{{ registering ? 'Уже есть аккаунт' : 'Зарегистрироваться' }}</button>
+    </template>
+    <template v-else>
+      <h1>{{ session.accountType === 'customer' ? 'Мои заказы' : 'Аккаунт сотрудника' }}</h1>
+      <div class="row"><span>{{ session.email }}</span><button class="link" :disabled="busy" @click="signOut">Выйти</button></div>
+      <p v-if="notice" class="notice" role="status">{{ notice }}</p>
+      <p v-if="session.accountType === 'customer' && !orders.length">{{ busy ? 'Загружаем заказы…' : 'Заказов пока нет.' }}</p>
+      <article class="order" v-for="order in orders" :key="order.id">
+        <div class="row"><strong>№ {{ order.id.slice(0, 8) }}</strong><strong>{{ money(order.total) }}</strong></div>
+        <p>{{ date(order.createdAt) }} · {{ orderStatus(order.status) }}</p>
+        <p>{{ order.address }}</p>
+        <ul><li v-for="item in order.items" :key="item.productId">{{ item.name }} × {{ item.quantity }}</li></ul>
+        <small>Оплата тестовая</small>
+      </article>
+    </template>
+    <p v-if="error" class="error" role="alert">{{ error }}</p>
+  </section>
+  <aside class="panel basket">
+    <h2>Корзина</h2>
+    <p v-if="!lines.length" class="muted">Добавьте продукты из каталога.</p>
+    <template v-else>
+      <ul class="basket-list">
+        <li v-for="p in lines" :key="p.id">
+          <div class="row"><span>{{ p.name }}</span><strong>{{ money(p.price * cart[p.id]) }}</strong></div>
+          <div class="quantity">
+            <button type="button" :aria-label="'Убрать одну позицию: ' + p.name" :disabled="busy" @click="change(p.id, -1)">−</button>
+            <span>{{ cart[p.id] }}</span>
+            <button type="button" :aria-label="'Добавить одну позицию: ' + p.name" :disabled="busy || cart[p.id] >= 20" @click="change(p.id, 1)">+</button>
+          </div>
+        </li>
+      </ul>
+      <div class="row total"><strong>Итого</strong><strong>{{ money(total) }}</strong></div>
+      <form v-if="session?.accountType === 'customer'" @submit.prevent="checkout">
+        <label>Адрес доставки <input v-model="address" placeholder="Улица, дом, квартира" minlength="5" maxlength="240" required :disabled="busy"></label>
+        <button type="submit" class="primary" :disabled="busy">Тестово оплатить и заказать</button>
+        <small class="muted">Деньги не списываются.</small>
+      </form>
+      <button v-else-if="!session" class="primary" @click="checkout">Войти для оформления</button>
+      <p v-else class="muted">Для оформления войдите в аккаунт покупателя.</p>
+      <p v-if="page === 'catalog' && error" class="error" role="alert">{{ error }}</p>
+    </template>
+  </aside>
+</main>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="297" height="84" viewBox="0 0 297 84" role="img" aria-labelledby="title">
+  <title id="title">БегунОК</title>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8 37h10M4 48h11M9 78h17" stroke="#f59a51" stroke-width="2.5"/>
+    <g stroke="#c64c0d" stroke-width="6">
+      <circle cx="55" cy="22" r="6"/>
+      <path d="m46 34-13 18 18 9 4 15m-22-24L21 66H10m36-32 13 11 12-7m-32-7H27l-5 13h8"/>
+    </g>
+  </g>
+  <g font-family="system-ui, Segoe UI, sans-serif" letter-spacing="-1.7">
+    <text x="226" y="63" text-anchor="end" fill="#182320" font-size="43" font-weight="680">Бегун</text>
+    <text x="232" y="63" fill="#c64c0d" font-size="39" font-weight="850" font-style="italic">ОК</text>
+  </g>
+</svg>

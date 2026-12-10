@@ -1,0 +1,8 @@
+.dotnet/
+dotnet-install.ps1
+**/bin/
+**/obj/
+**/node_modules/
+**/dist/
+.vs/
+.env

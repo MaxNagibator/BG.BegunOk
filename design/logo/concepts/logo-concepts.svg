@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="648" viewBox="0 0 600 648" role="img" aria-labelledby="title">
+  <title id="title">Пять вариантов логотипа БегунОк</title>
+  <rect width="600" height="648" rx="24" fill="#f3f6f2"/>
+  <g transform="translate(22 20)">
+    <rect width="556" height="112" rx="18" fill="#fff" stroke="#dce4dd"/>
+    <g transform="translate(12 4)"><rect x="11" y="12" width="82" height="82" rx="23" fill="#162f24"/><path d="m41 36-12 17 20 7 6 15M29 53 18 68 7 70M41 36l15 10 13-9" fill="none" stroke="#d7ed9f" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="51" cy="23" r="7" fill="#d7ed9f"/><path d="M29 33H17l-5 13h8z" fill="#d7ed9f"/></g>
+    <text x="121" y="72" font-family="system-ui, sans-serif" font-weight="850" font-size="44" fill="#162f24">Бегун</text>
+    <rect x="269" y="37" width="72" height="45" rx="15" fill="#d7ed9f"/>
+    <text x="279" y="71" font-family="system-ui, sans-serif" font-size="39" font-weight="850" font-style="italic" fill="#162f24">Ок</text>
+    
+    <text x="531" y="64" text-anchor="end" font-family="system-ui, sans-serif" font-size="16" fill="#495a51">Эстафета</text>
+  </g>
+  <g transform="translate(22 144)">
+    <rect width="556" height="112" rx="18" fill="#fff" stroke="#dce4dd"/>
+    <g transform="translate(12 4)"><path d="M8 92H90" stroke="#ff603b" stroke-width="4"/><g fill="#17245e"><circle cx="63" cy="23" r="8"/><path d="m49 32 12 4 9 10 14-4 3 8-20 6-10-9-9 12 14 9-5 18-9-2 2-12-17-10 3-10-14 3-2-8 17-5z"/><path d="m34 63 9 6-12 12-18 2-1-8 15-3z"/></g><path d="M33 31h9l-8 12H20l3-12z" fill="#ff603b"/></g>
+    <text x="121" y="72" font-family="Arial, sans-serif" font-weight="900" font-size="44" fill="#17245e" transform="skewX(-7) translate(8 0)">Бегун</text>
+    
+    <text x="279" y="71" font-family="Arial, sans-serif" font-size="39" font-weight="900" font-style="normal" fill="#ff603b">Ок</text>
+    
+    <text x="531" y="64" text-anchor="end" font-family="system-ui, sans-serif" font-size="16" fill="#495a51">Город</text>
+  </g>
+  <g transform="translate(22 268)">
+    <rect width="556" height="112" rx="18" fill="#fff" stroke="#dce4dd"/>
+    <g transform="translate(12 4)"><circle cx="48" cy="52" r="40" fill="#ffd16a"/><circle cx="51" cy="18" r="6" fill="#17443a"/><path d="M47 29c-8 3-14 10-17 19l17 8 6 16m-23-24L17 62 8 60m37-30 10 13 12-4" fill="none" stroke="#17443a" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="17" y="28" width="13" height="15" rx="4" fill="#17443a" transform="rotate(19 23 35)"/></g>
+    <text x="121" y="72" font-family="Georgia, sans-serif" font-weight="700" font-size="44" fill="#17443a">Бегун</text>
+    <rect x="269" y="37" width="72" height="45" rx="15" fill="#ffd16a"/>
+    <text x="279" y="71" font-family="Georgia, sans-serif" font-size="39" font-weight="700" font-style="italic" fill="#17443a">Ок</text>
+    
+    <text x="531" y="64" text-anchor="end" font-family="system-ui, sans-serif" font-size="16" fill="#495a51">Соседи</text>
+  </g>
+  <g transform="translate(22 392)">
+    <rect width="556" height="112" rx="18" fill="#fff" stroke="#dce4dd"/>
+    <g transform="translate(12 4)"><path d="M9 10h79v81H9z" fill="#282244"/><path d="M79 10h9v9m-79 63v9h9" fill="none" stroke="#cfbaff" stroke-width="3"/><path fill="#cfbaff" d="M53 19h12v12H53zm-8 14h12v9h9v-6h10v11H65v7H52v-8h-7v9h9v8h9v17H52V68H41v-8h-8v10H22v8H12V67h9V55h10V43h14zM22 33h14v11H22z"/></g>
+    <text x="121" y="72" font-family="Consolas, sans-serif" font-weight="700" font-size="44" fill="#282244">Бегун</text>
+    <rect x="269" y="37" width="72" height="45" rx="0" fill="#cfbaff"/>
+    <text x="279" y="71" font-family="Consolas, sans-serif" font-size="39" font-weight="700" font-style="normal" fill="#282244">Ок</text>
+    
+    <text x="531" y="64" text-anchor="end" font-family="system-ui, sans-serif" font-size="16" fill="#495a51">Пиксель</text>
+  </g>
+  <g transform="translate(22 516)">
+    <rect width="556" height="112" rx="18" fill="#fff" stroke="#dce4dd"/>
+    <g transform="translate(12 4)"><path d="M7 84h78V15" fill="none" stroke="#bcead3" stroke-width="2" stroke-dasharray="4 5"/><circle cx="85" cy="15" r="4" fill="#007653"/><g fill="none" stroke="#007653" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><circle cx="55" cy="22" r="6"/><path d="m46 34-13 18 18 9 4 15m-22-24L21 66H10m36-32 13 11 12-7m-32-7H27l-5 13h8"/></g></g>
+    <text x="121" y="72" font-family="system-ui, sans-serif" font-weight="650" font-size="44" fill="#182320">Бегун</text>
+    
+    <text x="279" y="71" font-family="system-ui, sans-serif" font-size="39" font-weight="650" font-style="normal" fill="#007653">Ок</text>
+    <path d="M281 79h42" stroke="#007653" stroke-width="2"/>
+    <text x="531" y="64" text-anchor="end" font-family="system-ui, sans-serif" font-size="16" fill="#495a51">Маршрут</text>
+  </g>
+</svg>

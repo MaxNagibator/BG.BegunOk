@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/BG.BegunOk.Auth/">
+    <Project Path="src/BG.BegunOk.Auth/BG.BegunOk.Auth.Api/BG.BegunOk.Auth.Api.csproj" />
+    <Project Path="src/BG.BegunOk.Auth/BG.BegunOk.Auth.Business/BG.BegunOk.Auth.Business.csproj" />
+    <Project Path="src/BG.BegunOk.Auth/BG.BegunOk.Auth.Repo/BG.BegunOk.Auth.Repo.csproj" />
+  </Folder>
+  <Folder Name="/BG.BegunOk.Orders.Api/">
+    <Project Path="src/BG.BegunOk.Orders.Api/BG.BegunOk.Orders.Api.csproj" />
+  </Folder>
+  <Folder Name="/BG.BegunOk.Orders.UserPortal/">
+    <Project Path="src/BG.BegunOk.Orders.UserPortal/BG.BegunOk.Orders.UserPortal.esproj" />
+  </Folder>
+</Solution>

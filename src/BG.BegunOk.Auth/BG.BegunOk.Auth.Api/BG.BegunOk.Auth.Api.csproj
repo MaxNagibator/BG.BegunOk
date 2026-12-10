@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.1" />
+    <ProjectReference Include="../BG.BegunOk.Auth.Business/BG.BegunOk.Auth.Business.csproj" />
+    <ProjectReference Include="../BG.BegunOk.Auth.Repo/BG.BegunOk.Auth.Repo.csproj" />
+  </ItemGroup>
+</Project>

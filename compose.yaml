@@ -1,0 +1,74 @@
+x-api-environment: &api-environment
+  ASPNETCORE_URLS: http://+:8080
+  Auth__SigningKey: "${BEGUNOK_SIGNING_KEY:-YmVndW5vay1sb2NhbC1jb21wb3NlLXNpZ25pbmcta2V5LW9ubHk=}"
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: begunok_auth
+      POSTGRES_USER: begunok
+      POSTGRES_PASSWORD: "${BEGUNOK_DB_PASSWORD:-begunok-local}"
+    volumes:
+      - auth-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "begunok", "-d", "begunok_auth"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  auth-migrations:
+    image: liquibase/liquibase:4.33.0
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      LIQUIBASE_COMMAND_CHANGELOG_FILE: changelog.xml
+      LIQUIBASE_COMMAND_URL: jdbc:postgresql://postgres:5432/begunok_auth
+      LIQUIBASE_COMMAND_USERNAME: begunok
+      LIQUIBASE_COMMAND_PASSWORD: "${BEGUNOK_DB_PASSWORD:-begunok-local}"
+    volumes:
+      - ./src/BG.BegunOk.Auth/BG.BegunOk.Auth.Repo/db:/liquibase/changelog:ro
+    command: ["--search-path=/liquibase/changelog", "update"]
+
+  auth:
+    build:
+      context: .
+      dockerfile: Dockerfile.dotnet
+      args:
+        TEAM_DIR: src/BG.BegunOk.Auth
+        PROJECT_PATH: BG.BegunOk.Auth.Api/BG.BegunOk.Auth.Api.csproj
+    command: ["BG.BegunOk.Auth.Api.dll"]
+    depends_on:
+      auth-migrations:
+        condition: service_completed_successfully
+    environment:
+      <<: *api-environment
+      ConnectionStrings__Auth: 'Host=postgres;Database=begunok_auth;Username=begunok;Password="${BEGUNOK_DB_PASSWORD:-begunok-local}"'
+    ports:
+      - "127.0.0.1:5101:8080"
+
+  orders:
+    build:
+      context: .
+      dockerfile: Dockerfile.dotnet
+      args:
+        TEAM_DIR: src/BG.BegunOk.Orders.Api
+        PROJECT_PATH: BG.BegunOk.Orders.Api.csproj
+    command: ["BG.BegunOk.Orders.Api.dll"]
+    environment: *api-environment
+    ports:
+      - "127.0.0.1:5102:8080"
+
+  portal:
+    build:
+      context: .
+      dockerfile: src/BG.BegunOk.Orders.UserPortal/Dockerfile
+    depends_on:
+      - auth
+      - orders
+    ports:
+      - "127.0.0.1:5173:8080"
+
+volumes:
+  auth-data:

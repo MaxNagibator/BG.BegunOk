@@ -1,0 +1,29 @@
+using BG.BegunOk.Auth.Business;
+
+namespace BG.BegunOk.Auth.Api;
+
+internal static class EmployeeProvisioning
+{
+    public static async Task<int> RunAsync(string[] args, IConfiguration configuration, AccountService accounts)
+    {
+        if (args is [_, var email, .. var permissions])
+        {
+            var password = configuration["Auth:EmployeePassword"];
+            var result = await accounts.CreateEmployeeAsync(email, password, permissions, CancellationToken.None);
+            if (result.Account is not null)
+            {
+                Console.WriteLine("Employee account created.");
+                return 0;
+            }
+
+            if (result.Error == AccountCreationError.EmailTaken)
+            {
+                Console.Error.WriteLine("An account with this email already exists.");
+                return 1;
+            }
+        }
+
+        Console.Error.WriteLine("Usage: create-employee <email> [orders.manage] [warehouse.manage]. Set Auth__EmployeePassword.");
+        return 2;
+    }
+}

@@ -1,0 +1,11 @@
+.git
+.github
+.dotnet
+.vs
+**/bin
+**/obj
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+dotnet-install.ps1
