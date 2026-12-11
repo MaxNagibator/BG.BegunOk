@@ -5,7 +5,12 @@ var builder = WebApplication.CreateBuilder(args);
 var tokens = new AccessTokens(builder.Configuration);
 builder.Services.AddSingleton<Catalog>();
 builder.Services.AddSingleton<Orders>();
-builder.Services.AddHealthChecks();
+builder.Services.AddHttpClient<WarehouseClient>(client =>
+{
+    client.BaseAddress = new Uri(builder.Configuration["Warehouse:Url"] ?? "http://127.0.0.1:5103/");
+    client.Timeout = TimeSpan.FromSeconds(5);
+});
+builder.Services.AddHealthChecks().AddCheck<WarehouseClient>("warehouse");
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
 {
     options.MapInboundClaims = false;

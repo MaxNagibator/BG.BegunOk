@@ -16,4 +16,4 @@ internal sealed class Orders
 
 internal sealed record OrderItem(string ProductId, string Name, int UnitPrice, int Quantity);
 internal sealed record Order(Guid Id, Guid CustomerId, string Address, OrderItem[] Items, int Total,
-    DateTimeOffset CreatedAt, string Status = "accepted");
+    DateTimeOffset CreatedAt, string Status = "accepted", string PaymentMethod = "mock");

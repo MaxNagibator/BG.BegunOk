@@ -1,3 +1,4 @@
+using System.Net;
 using System.Security.Claims;
 
 internal static class CustomerOrderEndpoints
@@ -7,7 +8,12 @@ internal static class CustomerOrderEndpoints
         var group = endpoints.MapGroup("/api/orders").RequireAuthorization("customer");
         group.MapGet("", List);
         group.MapGet("/{id:guid}", Get);
-        group.MapPost("", Checkout);
+        group.MapPost("", (CheckoutRequest request, ClaimsPrincipal user, Catalog catalog, Orders orders,
+            WarehouseClient warehouse, CancellationToken cancellationToken) =>
+            Allocate(request, user, catalog, orders, warehouse, checkout: true, cancellationToken));
+        group.MapPost("/reserve", (CheckoutRequest request, ClaimsPrincipal user, Catalog catalog, Orders orders,
+            WarehouseClient warehouse, CancellationToken cancellationToken) =>
+            Allocate(request, user, catalog, orders, warehouse, checkout: false, cancellationToken));
     }
 
     private static OrderResponse[] List(ClaimsPrincipal user, Orders orders) =>
@@ -17,9 +23,14 @@ internal static class CustomerOrderEndpoints
         orders.Find(CustomerId(user), id) is { } order
             ? Results.Ok(OrderResponse.From(order)) : Results.NotFound();
 
-    private static IResult Checkout(CheckoutRequest request, ClaimsPrincipal user, Catalog catalog, Orders orders)
+    private static async Task<IResult> Allocate(CheckoutRequest request, ClaimsPrincipal user, Catalog catalog,
+        Orders orders, WarehouseClient warehouse, bool checkout, CancellationToken cancellationToken)
     {
         var address = request.Address?.Trim();
+        var paymentMethod = request.PaymentMethod ?? "mock";
+        if (paymentMethod is not ("mock" or "card" or "sbp"))
+            return Invalid("Выберите способ оплаты.");
+
         if (request.RequestId == Guid.Empty || address is not { Length: >= 5 and <= 240 } ||
             request.Items is not { Length: > 0 } || request.Items.Length > Catalog.Products.Count)
             return Invalid("Проверьте адрес доставки и корзину.");
@@ -37,11 +48,25 @@ internal static class CustomerOrderEndpoints
 
         var sortedItems = items.OrderBy(item => item.ProductId, StringComparer.Ordinal).ToArray();
         var candidate = new Order(request.RequestId, CustomerId(user), address, sortedItems,
-            items.Sum(item => item.UnitPrice * item.Quantity), DateTimeOffset.UtcNow);
-        var order = orders.GetOrAdd(candidate);
+            items.Sum(item => item.UnitPrice * item.Quantity), DateTimeOffset.UtcNow, PaymentMethod: paymentMethod);
+        var order = orders.Find(candidate.CustomerId, candidate.Id);
+        if (order is null)
+        {
+            var result = await warehouse.AllocateAsync(candidate, checkout, cancellationToken);
+            if (result == HttpStatusCode.Conflict)
+                return Results.Conflict(new { message = "Товара недостаточно или состав резерва уже изменился." });
+            if (result != HttpStatusCode.NoContent)
+                return Results.Json(new { message = "Склад временно недоступен." }, statusCode: 503);
+            if (!checkout)
+                return Results.NoContent();
 
-        if (order.Address != address || !order.Items.SequenceEqual(sortedItems))
+            order = orders.GetOrAdd(candidate);
+        }
+
+        if (order.Address != address || order.PaymentMethod != paymentMethod || !order.Items.SequenceEqual(sortedItems))
             return Results.Conflict(new { message = "Этот идентификатор уже использован для другого заказа." });
+
+        if (!checkout) return Results.Conflict(new { message = "Заказ уже оформлен." });
 
         return ReferenceEquals(order, candidate)
             ? Results.Created($"/api/orders/{order.Id}", OrderResponse.From(order))
@@ -52,5 +77,5 @@ internal static class CustomerOrderEndpoints
     private static IResult Invalid(string message) => Results.BadRequest(new { message });
 
     private sealed record CartLine(string? ProductId, int Quantity);
-    private sealed record CheckoutRequest(Guid RequestId, string? Address, CartLine?[]? Items);
+    private sealed record CheckoutRequest(Guid RequestId, string? Address, CartLine?[]? Items, string? PaymentMethod);
 }
