@@ -1,0 +1,22 @@
+var builder = WebApplication.CreateBuilder(args);
+var initialStock = builder.Configuration.GetSection("Stock").Get<Dictionary<string, int>>() ?? [];
+if (initialStock.Values.Any(quantity => quantity < 0))
+    throw new InvalidOperationException("Stock quantities must be non-negative.");
+
+builder.Services.AddSingleton(new Inventory(initialStock));
+builder.Services.AddHealthChecks();
+var app = builder.Build();
+app.MapHealthChecks("/healthz");
+app.MapPut("/stock/{customerId:guid}/{requestId:guid}", (
+    Guid customerId, Guid requestId, StockRequest request, Inventory inventory) =>
+{
+    if (customerId == Guid.Empty || requestId == Guid.Empty || request.Items is not { Count: > 0 } ||
+        request.Items.Any(line => string.IsNullOrWhiteSpace(line.Key) || line.Value <= 0))
+        return Results.BadRequest();
+
+    return inventory.Allocate((customerId, requestId), request.Items, request.Checkout)
+        ? Results.NoContent() : Results.Conflict();
+});
+app.Run(app.Configuration["urls"] ?? "http://127.0.0.1:5103");
+
+internal sealed record StockRequest(Dictionary<string, int>? Items, bool Checkout);
