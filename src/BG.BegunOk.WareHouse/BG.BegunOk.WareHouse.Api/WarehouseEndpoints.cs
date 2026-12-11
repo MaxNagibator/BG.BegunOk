@@ -1,3 +1,5 @@
+using BG.BegunOk.WareHouse.Bll;
+
 internal static class WarehouseEndpoints
 {
     public static void MapWarehouseEndpoints(this IEndpointRouteBuilder endpoints)

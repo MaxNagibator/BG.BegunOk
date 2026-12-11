@@ -2,7 +2,8 @@ const byId = id => document.getElementById(id)
 const login = byId('login-form')
 const receipt = byId('receipt-form')
 const message = byId('message')
-let token = null
+const sessionKey = 'begunok.warehouse.accessToken'
+let token = sessionStorage.getItem(sessionKey)
 
 function notify(text, error = false) {
   message.textContent = text
@@ -12,22 +13,32 @@ function notify(text, error = false) {
 
 function showLogin() {
   token = null
+  sessionStorage.removeItem(sessionKey)
   byId('workspace').hidden = true
   byId('login').hidden = false
 }
 
+function showWorkspace() {
+  byId('login').hidden = true
+  byId('workspace').hidden = false
+}
+
 async function api(path, body) {
+  const requestToken = token
   const headers = {}
-  if (token) headers.Authorization = 'Bearer ' + token
+  if (requestToken) headers.Authorization = 'Bearer ' + requestToken
   if (body) headers['Content-Type'] = 'application/json'
   const response = await fetch('/api/' + path, {
     method: body ? 'POST' : 'GET', headers, body: body && JSON.stringify(body), cache: 'no-store',
   })
-  if (response.status === 401 && token) {
+  if (response.status === 401 && requestToken && requestToken === token) {
     showLogin()
     throw new Error('Войдите снова.')
   }
-  if (response.status === 403) throw new Error('Для входа нужно право warehouse.manage.')
+  if (response.status === 403) {
+    if (path === 'warehouse/stock' && requestToken && requestToken === token) showLogin()
+    throw new Error('Для входа нужно право warehouse.manage.')
+  }
   const data = await response.json().catch(() => null)
   if (!response.ok) throw new Error(data?.message || 'Склад временно недоступен.')
   return data
@@ -76,8 +87,8 @@ login.addEventListener('submit', event => {
       const session = await api('auth/login', credentials)
       token = session.accessToken
       await refresh()
-      byId('login').hidden = true
-      byId('workspace').hidden = false
+      sessionStorage.setItem(sessionKey, token)
+      showWorkspace()
     } catch (error) {
       showLogin()
       throw error
@@ -102,3 +113,8 @@ receipt.addEventListener('submit', event => {
 
 byId('refresh').addEventListener('click', event => run(event.currentTarget, refresh))
 byId('logout').addEventListener('click', () => { showLogin(); notify('') })
+
+if (token) {
+  showWorkspace()
+  run(byId('refresh'), refresh)
+}

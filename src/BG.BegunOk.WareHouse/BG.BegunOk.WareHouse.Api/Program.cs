@@ -1,3 +1,5 @@
+using BG.BegunOk.WareHouse.Bll;
+using BG.BegunOk.WareHouse.Repo;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -5,7 +7,8 @@ var initialStock = builder.Configuration.GetSection("Stock").Get<Dictionary<stri
 if (initialStock.Values.Any(quantity => quantity < 0))
     throw new InvalidOperationException("Stock quantities must be non-negative.");
 
-builder.Services.AddSingleton(new Inventory(initialStock));
+builder.Services.AddSingleton<IInventoryRepository>(new InMemoryInventoryRepository(initialStock));
+builder.Services.AddSingleton<Inventory>();
 builder.Services.AddHealthChecks();
 var tokens = new AccessTokens(builder.Configuration);
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
