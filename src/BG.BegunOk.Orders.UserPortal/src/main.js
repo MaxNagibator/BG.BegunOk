@@ -17,8 +17,12 @@ createApp({
     const query = ref('')
     const page = ref('catalog')
     const address = ref('')
+    const savedAddresses = ref([])
+    const newAddress = ref('')
     const email = ref('')
     const password = ref('')
+    const fullName = ref('')
+    const profileSaved = ref(false)
     const registering = ref(false)
     const busy = ref(false)
     const catalogError = ref('')
@@ -39,17 +43,17 @@ createApp({
       if (cart.value[id] === 0) delete cart.value[id]
     }
 
-    async function api(path, body) {
+    async function api(path, body, method = body ? 'POST' : 'GET') {
       const headers = {}
       if (session.value) headers.Authorization = 'Bearer ' + session.value.accessToken
       if (body) headers['Content-Type'] = 'application/json'
       const response = await fetch('/api/' + path, {
-        method: body ? 'POST' : 'GET', headers, body: body && JSON.stringify(body),
+        method, headers, body: body && JSON.stringify(body),
         cache: 'no-store',
       })
       const data = await response.json().catch(() => null)
       if (!response.ok) {
-        if (response.status === 401 && !path.startsWith('auth/')) {
+        if (response.status === 401 && session.value) {
           signOut()
           page.value = 'account'
           throw new Error('Войдите снова, чтобы продолжить.')
@@ -83,13 +87,21 @@ createApp({
         })
         password.value = ''
         page.value = 'catalog'
+        if (session.value.accountType === 'customer')
+          savedAddresses.value = await api('auth/addresses')
       })
     }
 
     function signOut() {
       session.value = null
+      fullName.value = ''
+      profileSaved.value = false
+      password.value = ''
+      page.value = 'catalog'
       orders.value = []
       address.value = ''
+      savedAddresses.value = []
+      newAddress.value = ''
       checkoutAttempt = null
       paymentMethod.value = null
       completedOrder.value = null
@@ -101,6 +113,39 @@ createApp({
       error.value = ''
       if (session.value?.accountType === 'customer')
         return run(async () => { orders.value = await api('orders') })
+    }
+
+    function showProfile() {
+      fullName.value = session.value.fullName ?? ''
+      profileSaved.value = false
+      error.value = ''
+      page.value = 'profile'
+      return run(async () => { savedAddresses.value = await api('auth/addresses') })
+    }
+
+    function addAddress() {
+      return run(async () => {
+        const { address: saved } = await api('auth/addresses', { address: newAddress.value })
+        if (!savedAddresses.value.includes(saved)) savedAddresses.value.push(saved)
+        newAddress.value = ''
+      })
+    }
+
+    function removeAddress(saved) {
+      return run(async () => {
+        await api('auth/addresses?' + new URLSearchParams({ address: saved }), undefined, 'DELETE')
+        savedAddresses.value = savedAddresses.value.filter(item => item !== saved)
+      })
+    }
+
+    function saveProfile() {
+      profileSaved.value = false
+      return run(async () => {
+        const profile = await api('auth/profile', { fullName: fullName.value }, 'PUT')
+        session.value.fullName = profile.fullName
+        fullName.value = profile.fullName
+        profileSaved.value = true
+      })
     }
 
     function checkout() {
@@ -144,7 +189,8 @@ createApp({
     return {
       products, cart, orders, session, category, query, page, address, email, password,
       registering, busy, catalogError, error, paymentMethod, completedOrder, categories, filtered, lines, total,
-      change, loadCatalog, signIn, signOut, showAccount, checkout, pay,
+      fullName, profileSaved, savedAddresses, newAddress, addAddress, removeAddress,
+      change, loadCatalog, signIn, signOut, showAccount, showProfile, saveProfile, checkout, pay,
       paymentLabel: method => ({ card: 'Тестовая карта', sbp: 'Тестовый СБП' })[method] ?? 'Тестовая оплата',
       money: value => currency.format(value),
       date: value => new Date(value).toLocaleString('ru-RU', { dateStyle: 'medium', timeStyle: 'short' }),

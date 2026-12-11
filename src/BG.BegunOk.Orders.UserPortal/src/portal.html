@@ -4,6 +4,8 @@
     <nav aria-label="Основное меню">
       <button :class="{ active: page === 'catalog' }" @click="page = 'catalog'; error = ''">Каталог</button>
       <button :class="{ active: page === 'account' }" @click="showAccount">{{ session?.accountType === 'customer' ? 'Мои заказы' : session ? 'Аккаунт' : 'Войти' }}</button>
+      <button v-if="session?.accountType === 'customer'" :class="{ active: page === 'profile' }" :disabled="busy" @click="showProfile">Профиль</button>
+      <button v-if="session" :disabled="busy" @click="signOut">Выйти</button>
     </nav>
   </div>
 </header>
@@ -59,6 +61,26 @@
     <div class="row total"><span>{{ paymentLabel(completedOrder.paymentMethod) }}</span><strong>{{ money(completedOrder.total) }}</strong></div>
     <button class="primary" @click="showAccount">Мои заказы</button>
   </section>
+  <section v-else-if="page === 'profile' && session" class="panel account">
+    <h1>Профиль</h1>
+    <p>{{ session.email }}</p>
+    <form class="profile-form" @submit.prevent="saveProfile">
+      <label>ФИО <input v-model="fullName" name="name" autocomplete="name" minlength="2" maxlength="160" required @input="profileSaved = false"></label>
+      <button type="submit" class="primary" :disabled="busy">Сохранить</button>
+    </form>
+    <p v-if="profileSaved" role="status">Профиль сохранён.</p>
+    <h2>Адреса доставки</h2>
+    <ul v-if="savedAddresses.length" class="basket-list">
+      <li v-for="saved in savedAddresses" :key="saved" class="row">
+        <span>{{ saved }}</span><button type="button" :disabled="busy" @click="removeAddress(saved)">Удалить</button>
+      </li>
+    </ul>
+    <form class="profile-form" @submit.prevent="addAddress">
+      <label>Новый адрес <input v-model="newAddress" placeholder="Улица, дом, квартира" minlength="5" maxlength="240" required :disabled="busy"></label>
+      <button type="submit" class="primary" :disabled="busy">Добавить адрес</button>
+    </form>
+    <p v-if="error" class="error" role="alert">{{ error }}</p>
+  </section>
   <section v-else class="panel account">
     <template v-if="!session">
       <h1>{{ registering ? 'Регистрация' : 'Вход в кабинет' }}</h1>
@@ -71,7 +93,7 @@
     </template>
     <template v-else>
       <h1>{{ session.accountType === 'customer' ? 'Мои заказы' : 'Аккаунт сотрудника' }}</h1>
-      <div class="row"><span>{{ session.email }}</span><button class="link" :disabled="busy" @click="signOut">Выйти</button></div>
+      <p>{{ session.fullName || session.email }}</p>
       <p v-if="session.accountType === 'customer' && !orders.length">{{ busy ? 'Загружаем заказы…' : 'Заказов пока нет.' }}</p>
       <article class="order" v-for="order in orders" :key="order.id">
         <div class="row"><strong>№ {{ order.id.slice(0, 8) }}</strong><strong>{{ money(order.total) }}</strong></div>
@@ -99,6 +121,12 @@
       </ul>
       <div class="row total"><strong>Итого</strong><strong>{{ money(total) }}</strong></div>
       <form v-if="session?.accountType === 'customer'" @submit.prevent="checkout">
+        <label v-if="savedAddresses.length">Сохранённые адреса
+          <select :value="savedAddresses.includes(address) ? address : ''" :disabled="busy" @change="address = $event.target.value">
+            <option value="">Ввести вручную</option>
+            <option v-for="saved in savedAddresses" :key="saved" :value="saved">{{ saved }}</option>
+          </select>
+        </label>
         <label>Адрес доставки <input v-model="address" placeholder="Улица, дом, квартира" minlength="5" maxlength="240" required :disabled="busy"></label>
         <button type="submit" class="primary" :disabled="busy">Перейти к оплате</button>
       </form>
