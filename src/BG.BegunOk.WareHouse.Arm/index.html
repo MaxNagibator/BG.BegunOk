@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Склад Бегунок</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/arm.js"></script>
+</head>
+<body>
+  <header><div class="shell"><strong>Бегунок</strong><span>АРМ кладовщика</span></div></header>
+  <main class="shell">
+    <p id="message" role="status" hidden></p>
+    <section id="login" class="panel">
+      <h1>Вход на склад</h1>
+      <form id="login-form">
+        <label>Email <input name="email" type="email" autocomplete="username" required></label>
+        <label>Пароль <input name="password" type="password" autocomplete="current-password" required></label>
+        <button>Войти</button>
+      </form>
+    </section>
+    <section id="workspace" hidden>
+      <div class="toolbar"><h1>Склад</h1><div><button id="refresh" type="button">Обновить</button> <button id="logout" type="button">Выйти</button></div></div>
+      <div class="grid">
+        <section class="panel">
+          <h2>Остатки</h2>
+          <div class="scroll"><table><thead><tr><th>Товар</th><th>Доступно</th><th>В резерве</th><th>Списано</th></tr></thead><tbody id="balances"></tbody></table></div>
+        </section>
+        <section class="panel">
+          <h2>Приёмка</h2>
+          <form id="receipt-form">
+            <label>Товар <select name="productId" id="products" required></select></label>
+            <label>Количество <input name="quantity" type="number" min="1" max="2147483647" step="1" required></label>
+            <button>Оприходовать</button>
+          </form>
+        </section>
+      </div>
+      <section class="panel movements">
+        <h2>Резервы и списания</h2>
+        <p id="empty">Операций пока нет.</p>
+        <div class="scroll" id="movements-table" hidden><table><thead><tr><th>Заказ</th><th>Товары</th><th>Статус</th><th>Резерв до</th></tr></thead><tbody id="movements"></tbody></table></div>
+      </section>
+    </section>
+  </main>
+</body>
+</html>

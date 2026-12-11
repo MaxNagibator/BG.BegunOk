@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+
 var builder = WebApplication.CreateBuilder(args);
 var initialStock = builder.Configuration.GetSection("Stock").Get<Dictionary<string, int>>() ?? [];
 if (initialStock.Values.Any(quantity => quantity < 0))
@@ -5,8 +7,20 @@ if (initialStock.Values.Any(quantity => quantity < 0))
 
 builder.Services.AddSingleton(new Inventory(initialStock));
 builder.Services.AddHealthChecks();
+var tokens = new AccessTokens(builder.Configuration);
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
+{
+    options.MapInboundClaims = false;
+    options.TokenValidationParameters = tokens.Validation;
+});
+builder.Services.AddAuthorization(options => options.AddPolicy("warehouse.manage",
+    policy => policy.RequireAuthenticatedUser().RequireClaim("account_type", "employee")
+        .RequireClaim("permission", "warehouse.manage")));
 var app = builder.Build();
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapHealthChecks("/healthz");
+app.MapWarehouseEndpoints();
 app.MapPut("/stock/{customerId:guid}/{requestId:guid}", (
     Guid customerId, Guid requestId, StockRequest request, Inventory inventory) =>
 {
