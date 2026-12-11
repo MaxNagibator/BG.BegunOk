@@ -11,6 +11,17 @@ internal sealed class AccessTokens(IConfiguration configuration)
     private const string Audience = "BG.BegunOk.Orders.Api";
     private readonly SymmetricSecurityKey key = ReadKey(configuration);
 
+    public TokenValidationParameters Validation => new()
+    {
+        ValidIssuer = Issuer,
+        ValidAudience = Audience,
+        IssuerSigningKey = key,
+        ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
+        ValidateIssuerSigningKey = true,
+        ValidateLifetime = true,
+        ClockSkew = TimeSpan.FromSeconds(15)
+    };
+
     public string Issue(Account account, DateTime expiresAt)
     {
         List<Claim> claims =

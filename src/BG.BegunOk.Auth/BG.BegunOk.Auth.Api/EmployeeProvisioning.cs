@@ -6,7 +6,14 @@ internal static class EmployeeProvisioning
 {
     public static async Task<int> RunAsync(string[] args, IConfiguration configuration, AccountService accounts)
     {
-        if (args is [_, var email, .. var permissions])
+        if (args is ["create-local-admin"])
+        {
+            var created = await accounts.CreateLocalAdminAsync(CancellationToken.None);
+            Console.WriteLine(created ? "Local admin created." : "Admin login already exists.");
+            return created ? 0 : 1;
+        }
+
+        if (args is ["create-employee", var email, .. var permissions])
         {
             var password = configuration["Auth:EmployeePassword"];
             var result = await accounts.CreateEmployeeAsync(email, password, permissions, CancellationToken.None);

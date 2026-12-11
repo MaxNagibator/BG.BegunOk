@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using BG.BegunOk.Auth.Business;
 
 namespace BG.BegunOk.Auth.Api.Endpoints;
@@ -9,6 +10,7 @@ internal static class AuthEndpoints
         var group = endpoints.MapGroup("/api/auth").RequireRateLimiting("credentials");
         group.MapPost("/register", RegisterAsync);
         group.MapPost("/login", LoginAsync);
+        endpoints.MapPut("/api/auth/profile", UpdateProfileAsync).RequireAuthorization();
     }
 
     private static async Task<IResult> RegisterAsync(Credentials request, AccountService accounts, AccessTokens tokens,
@@ -38,9 +40,26 @@ internal static class AuthEndpoints
         return Results.Ok(new
         {
             accessToken = tokens.Issue(account, expiresAt), expiresAt,
-            account.Email, account.AccountType, account.Permissions
+            account.Email, account.AccountType, account.Permissions, account.FullName
         });
     }
 
     private sealed record Credentials(string? Email, string? Password);
+
+    private static async Task<IResult> UpdateProfileAsync(Profile request, ClaimsPrincipal user,
+        IAccountRepository accounts, CancellationToken cancellationToken)
+    {
+        if (!user.HasClaim("account_type", Account.Customer) ||
+            !Guid.TryParse(user.FindFirstValue("sub"), out var accountId))
+            return Results.Forbid();
+
+        var fullName = request.FullName?.Trim();
+        if (fullName is not { Length: >= 2 and <= 160 } || fullName.Any(char.IsControl))
+            return Results.BadRequest(new { message = "Укажите ФИО длиной от 2 до 160 символов." });
+
+        return await accounts.UpdateFullNameAsync(accountId, fullName, cancellationToken)
+            ? Results.Ok(new { fullName }) : Results.NotFound();
+    }
+
+    private sealed record Profile(string? FullName);
 }

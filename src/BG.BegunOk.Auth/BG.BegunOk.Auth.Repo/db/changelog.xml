@@ -3,4 +3,8 @@
                    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
                    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.33.xsd">
     <include file="migrations/20261210_2200_create_auth_users.sql" relativeToChangelogFile="true" />
+    <include file="migrations/20261211_2200_add_full_name.sql" relativeToChangelogFile="true" />
+    <include file="migrations/20261211_2210_add_staff_permission.sql" relativeToChangelogFile="true"/>
+    <include file="migrations/20261211_2230_add_delivery_addresses.sql" relativeToChangelogFile="true" />
+    <include file="migrations/20261211_2240_disable_cascade_delete.sql" relativeToChangelogFile="true" />
 </databaseChangeLog>

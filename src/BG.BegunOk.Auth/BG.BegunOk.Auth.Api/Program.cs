@@ -3,9 +3,10 @@ using BG.BegunOk.Auth.Api;
 using BG.BegunOk.Auth.Api.Endpoints;
 using BG.BegunOk.Auth.Business;
 using BG.BegunOk.Auth.Repo;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Npgsql;
 
-var creatingEmployee = args.FirstOrDefault() == "create-employee";
+var creatingEmployee = args.FirstOrDefault() is "create-employee" or "create-local-admin";
 var builder = WebApplication.CreateBuilder(creatingEmployee ? [] : args);
 var connectionString = builder.Configuration.GetConnectionString("Auth")
     ?? throw new InvalidOperationException("Set ConnectionStrings__Auth to the Auth PostgreSQL connection string.");
@@ -16,6 +17,14 @@ builder.Services.AddSingleton<IAccountRepository>(services => services.GetRequir
 builder.Services.AddSingleton<IPasswordHashes, PasswordHashes>();
 builder.Services.AddSingleton<AccountService>();
 builder.Services.AddSingleton<AccessTokens>();
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+    .Configure<AccessTokens>((options, tokens) =>
+    {
+        options.MapInboundClaims = false;
+        options.TokenValidationParameters = tokens.Validation;
+    });
+builder.Services.AddAuthorization();
 
 builder.Services.AddHealthChecks().AddCheck<AuthDatabaseHealthCheck>("postgresql", timeout: TimeSpan.FromSeconds(3));
 builder.Services.AddRateLimiter(options =>
@@ -35,7 +44,11 @@ if (creatingEmployee)
 
 app.Services.GetRequiredService<AccessTokens>();
 app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapHealthChecks("/healthz");
 app.MapAuthEndpoints();
+app.MapAddressEndpoints();
+app.MapStaffEndpoints();
 await app.RunAsync(app.Configuration["urls"] ?? "http://127.0.0.1:5101");
 return 0;

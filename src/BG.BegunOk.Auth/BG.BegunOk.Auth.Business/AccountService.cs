@@ -17,6 +17,13 @@ public sealed class AccountService(IAccountRepository accounts, IPasswordHashes 
             cancellationToken);
     }
 
+    public async Task<bool> CreateLocalAdminAsync(CancellationToken cancellationToken)
+    {
+        var account = new Account(Guid.NewGuid(), "admin", "", Account.Employee,
+            [EmployeePermissions.Orders, EmployeePermissions.Warehouse, "staff.manage"]);
+        return await accounts.CreateAsync(account with { PasswordHash = hashes.Hash(account, "admin") }, cancellationToken);
+    }
+
     public async Task<Account?> AuthenticateAsync(string? email, string? password, CancellationToken cancellationToken)
     {
         email = email?.Trim();
