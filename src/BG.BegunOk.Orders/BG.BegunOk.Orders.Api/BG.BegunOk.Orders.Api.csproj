@@ -7,4 +7,8 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.1" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../BG.BegunOk.Orders.Bll/BG.BegunOk.Orders.Bll.csproj" />
+    <ProjectReference Include="../BG.BegunOk.Orders.Repo/BG.BegunOk.Orders.Repo.csproj" />
+  </ItemGroup>
 </Project>

@@ -1,9 +1,10 @@
+using BG.BegunOk.Orders.Bll;
 using System.Net;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
-internal sealed class WarehouseClient(HttpClient client) : IHealthCheck
+internal sealed class WarehouseClient(HttpClient client) : IHealthCheck, IWarehouse
 {
-    public async Task<HttpStatusCode> AllocateAsync(Order order, bool checkout, CancellationToken cancellationToken)
+    public async Task<AllocationResult> AllocateAsync(Order order, bool checkout, CancellationToken cancellationToken)
     {
         try
         {
@@ -12,15 +13,20 @@ internal sealed class WarehouseClient(HttpClient client) : IHealthCheck
                 Items = order.Items.ToDictionary(item => item.ProductId, item => item.Quantity),
                 Checkout = checkout
             }, cancellationToken);
-            return response.StatusCode;
+            return response.StatusCode switch
+            {
+                HttpStatusCode.NoContent => AllocationResult.Allocated,
+                HttpStatusCode.Conflict => AllocationResult.Conflict,
+                _ => AllocationResult.Unavailable
+            };
         }
         catch (HttpRequestException)
         {
-            return HttpStatusCode.ServiceUnavailable;
+            return AllocationResult.Unavailable;
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            return HttpStatusCode.ServiceUnavailable;
+            return AllocationResult.Unavailable;
         }
     }
 

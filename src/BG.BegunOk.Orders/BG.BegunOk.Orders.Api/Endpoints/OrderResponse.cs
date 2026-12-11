@@ -1,3 +1,5 @@
+using BG.BegunOk.Orders.Bll;
+
 internal sealed record OrderResponse(Guid Id, string Address, OrderItem[] Items, int Total,
     DateTimeOffset CreatedAt, string Status, string PaymentStatus = "paid", string PaymentMethod = "mock")
 {
