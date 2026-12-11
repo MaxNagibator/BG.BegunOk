@@ -23,7 +23,8 @@ createApp({
     const busy = ref(false)
     const catalogError = ref('')
     const error = ref('')
-    const notice = ref('')
+    const paymentMethod = ref(null)
+    const completedOrder = ref(null)
     let checkoutAttempt = null
 
     const categories = computed(() => ['Все', ...new Set(products.value.map(p => p.category))])
@@ -90,7 +91,8 @@ createApp({
       orders.value = []
       address.value = ''
       checkoutAttempt = null
-      notice.value = ''
+      paymentMethod.value = null
+      completedOrder.value = null
       error.value = ''
     }
 
@@ -103,30 +105,47 @@ createApp({
 
     function checkout() {
       if (!session.value) return showAccount()
-      if (session.value.accountType !== 'customer') return
+      if (session.value.accountType !== 'customer' || busy.value || !lines.value.length) return
+      if (address.value.trim().length < 5) {
+        error.value = 'Укажите адрес доставки.'
+        return
+      }
       return run(async () => {
-        const payload = {
-          address: address.value.trim(),
-          items: lines.value.map(p => ({ productId: p.id, quantity: cart.value[p.id] })),
-        }
-        const fingerprint = JSON.stringify(payload)
-        if (checkoutAttempt?.fingerprint !== fingerprint)
-          checkoutAttempt = { fingerprint, requestId: crypto.randomUUID() }
-        const order = await api('orders', { ...payload, requestId: checkoutAttempt.requestId })
+        await api('orders/reserve', checkoutPayload())
+        paymentMethod.value = null
+        page.value = 'payment'
+      })
+    }
+
+    function checkoutPayload() {
+      const payload = {
+        address: address.value.trim(),
+        items: lines.value.map(p => ({ productId: p.id, quantity: cart.value[p.id] })),
+      }
+      const fingerprint = JSON.stringify(payload)
+      if (checkoutAttempt?.fingerprint !== fingerprint)
+        checkoutAttempt = { fingerprint, requestId: crypto.randomUUID() }
+      return { ...payload, requestId: checkoutAttempt.requestId }
+    }
+
+    function pay() {
+      if (!paymentMethod.value || session.value?.accountType !== 'customer') return
+      return run(async () => {
+        const order = await api('orders', { ...checkoutPayload(), paymentMethod: paymentMethod.value })
         cart.value = {}
         checkoutAttempt = null
-        notice.value = 'Заказ принят. Тестовая оплата прошла.'
+        completedOrder.value = order
         orders.value = [order, ...orders.value.filter(item => item.id !== order.id)]
-        page.value = 'account'
-        orders.value = await api('orders')
+        page.value = 'confirmation'
       })
     }
 
     onMounted(loadCatalog)
     return {
       products, cart, orders, session, category, query, page, address, email, password,
-      registering, busy, catalogError, error, notice, categories, filtered, lines, total,
-      change, loadCatalog, signIn, signOut, showAccount, checkout,
+      registering, busy, catalogError, error, paymentMethod, completedOrder, categories, filtered, lines, total,
+      change, loadCatalog, signIn, signOut, showAccount, checkout, pay,
+      paymentLabel: method => ({ card: 'Тестовая карта', sbp: 'Тестовый СБП' })[method] ?? 'Тестовая оплата',
       money: value => currency.format(value),
       date: value => new Date(value).toLocaleString('ru-RU', { dateStyle: 'medium', timeStyle: 'short' }),
       orderStatus: value => ({

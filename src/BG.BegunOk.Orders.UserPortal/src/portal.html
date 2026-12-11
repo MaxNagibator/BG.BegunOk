@@ -1,6 +1,6 @@
 <header class="top">
   <div class="shell nav">
-    <a href="#" class="brand" @click.prevent="page = 'catalog'; error = ''"><span>↗</span> Бегунок</a>
+    <a href="#" class="brand" @click.prevent="page = 'catalog'; error = ''"><img src="/begunok-logo-v3.png" alt="Бегунок"></a>
     <nav aria-label="Основное меню">
       <button :class="{ active: page === 'catalog' }" @click="page = 'catalog'; error = ''">Каталог</button>
       <button :class="{ active: page === 'account' }" @click="showAccount">{{ session?.accountType === 'customer' ? 'Мои заказы' : session ? 'Аккаунт' : 'Войти' }}</button>
@@ -34,6 +34,31 @@
       </article>
     </div>
   </section>
+  <section v-else-if="page === 'payment'" class="panel checkout">
+    <button class="link" :disabled="busy" @click="page = 'catalog'; error = ''">← Вернуться к корзине</button>
+    <h1>Оплата заказа</h1>
+    <p class="muted">{{ address }}</p>
+    <ul class="payment-items">
+      <li v-for="p in lines" :key="p.id" class="row"><span>{{ p.name }} × {{ cart[p.id] }}</span><strong>{{ money(p.price * cart[p.id]) }}</strong></li>
+    </ul>
+    <div class="row total"><strong>К оплате</strong><strong>{{ money(total) }}</strong></div>
+    <form @submit.prevent="pay">
+      <fieldset :disabled="busy">
+        <legend>Способ оплаты</legend>
+        <label class="payment-option"><input v-model="paymentMethod" type="radio" name="payment" value="card"><span><strong>Тестово оплатить картой</strong><small>Используем виртуальную карту •••• 4242</small></span></label>
+        <label class="payment-option"><input v-model="paymentMethod" type="radio" name="payment" value="sbp"><span><strong>Тестовый СБП</strong><small>Имитируем подтверждение в приложении банка</small></span></label>
+      </fieldset>
+      <button type="submit" class="primary" :disabled="!paymentMethod || busy">{{ busy ? 'Подтверждаем оплату…' : 'Оплатить ' + money(total) }}</button>
+      <small class="muted">Тестовый режим. Деньги не списываются.</small>
+    </form>
+    <p v-if="error" class="error" role="alert">{{ error }}</p>
+  </section>
+  <section v-else-if="page === 'confirmation' && completedOrder" class="panel checkout">
+    <h1>Заказ № {{ completedOrder.id.slice(0, 8) }} оформлен</h1>
+    <p>{{ completedOrder.address }}</p>
+    <div class="row total"><span>{{ paymentLabel(completedOrder.paymentMethod) }}</span><strong>{{ money(completedOrder.total) }}</strong></div>
+    <button class="primary" @click="showAccount">Мои заказы</button>
+  </section>
   <section v-else class="panel account">
     <template v-if="!session">
       <h1>{{ registering ? 'Регистрация' : 'Вход в кабинет' }}</h1>
@@ -47,19 +72,18 @@
     <template v-else>
       <h1>{{ session.accountType === 'customer' ? 'Мои заказы' : 'Аккаунт сотрудника' }}</h1>
       <div class="row"><span>{{ session.email }}</span><button class="link" :disabled="busy" @click="signOut">Выйти</button></div>
-      <p v-if="notice" class="notice" role="status">{{ notice }}</p>
       <p v-if="session.accountType === 'customer' && !orders.length">{{ busy ? 'Загружаем заказы…' : 'Заказов пока нет.' }}</p>
       <article class="order" v-for="order in orders" :key="order.id">
         <div class="row"><strong>№ {{ order.id.slice(0, 8) }}</strong><strong>{{ money(order.total) }}</strong></div>
         <p>{{ date(order.createdAt) }} · {{ orderStatus(order.status) }}</p>
         <p>{{ order.address }}</p>
         <ul><li v-for="item in order.items" :key="item.productId">{{ item.name }} × {{ item.quantity }}</li></ul>
-        <small>Оплата тестовая</small>
+        <small>{{ paymentLabel(order.paymentMethod) }}</small>
       </article>
     </template>
     <p v-if="error" class="error" role="alert">{{ error }}</p>
   </section>
-  <aside class="panel basket">
+  <aside v-if="page !== 'payment' && page !== 'confirmation'" class="panel basket">
     <h2>Корзина</h2>
     <p v-if="!lines.length" class="muted">Добавьте продукты из каталога.</p>
     <template v-else>
@@ -76,8 +100,7 @@
       <div class="row total"><strong>Итого</strong><strong>{{ money(total) }}</strong></div>
       <form v-if="session?.accountType === 'customer'" @submit.prevent="checkout">
         <label>Адрес доставки <input v-model="address" placeholder="Улица, дом, квартира" minlength="5" maxlength="240" required :disabled="busy"></label>
-        <button type="submit" class="primary" :disabled="busy">Тестово оплатить и заказать</button>
-        <small class="muted">Деньги не списываются.</small>
+        <button type="submit" class="primary" :disabled="busy">Перейти к оплате</button>
       </form>
       <button v-else-if="!session" class="primary" @click="checkout">Войти для оформления</button>
       <p v-else class="muted">Для оформления войдите в аккаунт покупателя.</p>
