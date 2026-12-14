@@ -1,5 +1,6 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using BG.BegunOk.Auth.Business;
+using BG.BegunOk.Auth.Repo;
 
 namespace BG.BegunOk.Auth.Api.Endpoints;
 
@@ -10,6 +11,7 @@ internal static class AuthEndpoints
         var group = endpoints.MapGroup("/api/auth").RequireRateLimiting("credentials");
         group.MapPost("/register", RegisterAsync);
         group.MapPost("/login", LoginAsync);
+        endpoints.MapGet("/api/auth/me", GetIdentityAsync).RequireAuthorization();
         endpoints.MapPut("/api/auth/profile", UpdateProfileAsync).RequireAuthorization();
     }
 
@@ -34,13 +36,24 @@ internal static class AuthEndpoints
             : SignedIn(account, tokens);
     }
 
+    private static async Task<IResult> GetIdentityAsync(ClaimsPrincipal user,
+        PostgresAccountRepository accounts, HttpContext context, CancellationToken cancellationToken)
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        if (!Guid.TryParse(user.FindFirstValue("sub"), out var id))
+            return Results.Unauthorized();
+
+        var identity = await accounts.FindIdentityAsync(id, cancellationToken);
+        return identity is null ? Results.Unauthorized() : Results.Ok(identity);
+    }
+
     private static IResult SignedIn(Account account, AccessTokens tokens)
     {
         var expiresAt = DateTime.UtcNow.AddHours(1);
         return Results.Ok(new
         {
             accessToken = tokens.Issue(account, expiresAt), expiresAt,
-            account.Email, account.AccountType, account.Permissions, account.FullName
+            account.Email, account.Login, account.AccountType, account.Permissions, account.FullName
         });
     }
 

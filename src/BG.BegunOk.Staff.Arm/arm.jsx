@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+﻿import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
 
@@ -73,13 +73,16 @@ function EmployeeDialog({ employee, onSave, onClose }) {
     <h2 id="employee-dialog-title">{employee ? "Редактировать сотрудника" : "Новый сотрудник"}</h2>
     {employee && <p className="employee-email">{employee.email}</p>}
     <p className="dialog-message" role="status" hidden={!message}>{message}</p>
-    <ActionForm label={employee ? "Сохранить права" : "Создать"} onAction={onSave} onMessage={setMessage}>
+    <ActionForm label={employee ? "Сохранить" : "Создать"} onAction={onSave} onMessage={setMessage}>
       {!employee && <>
         <label>Логин (необязательно) <input name="login" maxLength={64} /></label>
         <label>Email <input name="email" type="email" maxLength={254} required /></label>
         <label>Пароль <input name="password" type="password" autoComplete="new-password"
           minLength={8} maxLength={128} required /></label>
       </>}
+      <label>Фамилия <input name="lastName" maxLength={80} defaultValue={employee?.name?.lastName ?? ""} /></label>
+      <label>Имя <input name="firstName" maxLength={80} defaultValue={employee?.name?.firstName ?? ""} /></label>
+      <label>Отчество <input name="middleName" maxLength={80} defaultValue={employee?.name?.middleName ?? ""} /></label>
       <fieldset>
         <legend>Права доступа</legend>
         <PermissionFields selected={employee?.permissions} />
@@ -96,9 +99,32 @@ function employeePermissions(employee) {
 }
 
 
+function ProfileDialog({ profile, onClose }) {
+  const dialog = useRef(null);
+  useEffect(() => {
+    const element = dialog.current;
+    element.showModal();
+    return () => element.close();
+  }, []);
+
+  return <dialog ref={dialog} aria-labelledby="profile-title"
+    onCancel={event => { event.preventDefault(); onClose(); }}>
+    <h2 id="profile-title">Профиль</h2>
+    <p className="employee-email">Email: {profile.email}</p>
+    <dl>
+      <dt>Фамилия</dt><dd>{profile.lastName || "—"}</dd>
+      <dt>Имя</dt><dd>{profile.firstName || "—"}</dd>
+      <dt>Отчество</dt><dd>{profile.middleName || "—"}</dd>
+    </dl>
+    <button className="secondary dialog-close" type="button" onClick={onClose}>Закрыть</button>
+  </dialog>;
+}
+
 function App() {
   const [token, setToken] = useState(() => sessionStorage.getItem(sessionKey));
   const activeToken = useRef(token);
+  const [identity, setIdentity] = useState(null);
+  const [profile, setProfile] = useState(null);
   const [editor, setEditor] = useState(null);
   const [loading, setLoading] = useState(Boolean(token));
   const [employees, setEmployees] = useState([]);
@@ -108,6 +134,8 @@ function App() {
     sessionStorage.removeItem(sessionKey);
     activeToken.current = null;
     setToken(null);
+    setIdentity(null);
+    setProfile(null);
     setEmployees([]);
     setEditor(null);
     setLoading(false);
@@ -127,6 +155,11 @@ function App() {
   useEffect(() => {
     const savedToken = activeToken.current;
     if (!savedToken) return;
+    staffRequest(savedToken, "/api/auth/me").then(account => {
+      if (activeToken.current === savedToken) setIdentity(account);
+    }).catch(error => {
+      if (activeToken.current === savedToken) setMessage(error.message);
+    });
     staffRequest(savedToken, employeesPath).then(list => {
       if (activeToken.current === savedToken) setEmployees(list);
     }).catch(error => {
@@ -144,22 +177,38 @@ function App() {
     sessionStorage.setItem(sessionKey, result.accessToken);
     activeToken.current = result.accessToken;
     setEmployees(list);
+    setIdentity(result);
     setToken(result.accessToken);
+  }
+
+  async function openProfile() {
+    setMessage("");
+    try {
+      const account = await staffRequest(token, "/api/auth/me");
+      if (activeToken.current === token) setProfile(account);
+    } catch (error) {
+      if (activeToken.current === token) setMessage(error.message);
+    }
   }
 
   async function saveEmployee(data) {
     const selected = data.getAll("permissions");
+    const name = {
+      lastName: data.get("lastName").trim() || null,
+      firstName: data.get("firstName").trim() || null,
+      middleName: data.get("middleName").trim() || null
+    };
     const employee = editor.employee;
     let created;
 
     if (employee) {
       await staffRequest(token, employeesPath + "/" + employee.id + "/permissions", {
-        method: "PUT", data: { permissions: selected }
+        method: "PUT", data: { permissions: selected, name }
       });
     } else {
       created = await staffRequest(token, employeesPath, {
         method: "POST",
-        data: { email: data.get("email"), login: data.get("login"), password: data.get("password"), permissions: selected }
+        data: { email: data.get("email"), login: data.get("login"), password: data.get("password"), permissions: selected, name }
       });
     }
 
@@ -168,12 +217,12 @@ function App() {
       const updatedPermissions = employee.permissions.includes("staff.manage")
         ? [...selected, "staff.manage"] : selected;
       setEmployees(list => list.map(item => item.id === employee.id
-        ? { ...item, permissions: updatedPermissions } : item));
+        ? { ...item, permissions: updatedPermissions, name } : item));
     } else {
       setEmployees(list => [...list, created].sort((a, b) => a.email.localeCompare(b.email)));
     }
     setEditor(current => current === editor ? null : current);
-    setMessage(employee ? "Права сохранены. Для их применения сотруднику нужно войти снова." : "Сотрудник создан.");
+    setMessage(employee ? "Данные сотрудника сохранены. Изменения прав применятся при следующем входе." : "Сотрудник создан.");
   }
 
 
@@ -203,6 +252,8 @@ function App() {
             <h1>Сотрудники</h1>
             <div className="toolbar-actions">
               <button type="button" disabled={loading} onClick={() => setEditor({})}>Добавить сотрудника</button>
+              {identity && <button className="secondary signed-in" type="button" aria-haspopup="dialog"
+                onClick={openProfile}>{identity.login || identity.email}</button>}
               <button className="secondary" id="logout" type="button" onClick={() => logout()}>Выйти</button>
             </div>
           </div>
@@ -230,6 +281,7 @@ function App() {
               </tbody>
             </table>}
           </div>
+          {profile && <ProfileDialog profile={profile} onClose={() => setProfile(null)} />}
           {editor && <EmployeeDialog employee={editor.employee} onSave={saveEmployee} onClose={() => setEditor(null)} />}
         </section>
       ) : (

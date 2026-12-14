@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="ru">
 <head>
   <meta charset="utf-8">
@@ -21,7 +21,7 @@
       </form>
     </section>
     <section id="workspace" hidden>
-      <div class="toolbar"><h1>Склад</h1><div class="toolbar-actions"><span id="signed-in" hidden>Вы вошли как <strong></strong></span><button id="refresh" type="button">Обновить</button> <button id="logout" type="button">Выйти</button></div></div>
+      <div class="toolbar"><h1>Склад</h1><div class="toolbar-actions"><button id="signed-in" class="secondary" type="button" aria-haspopup="dialog" hidden></button><button id="refresh" type="button">Обновить</button> <button id="logout" type="button">Выйти</button></div></div>
       <nav class="tabs" aria-label="Разделы склада">
         <button type="button" data-panel="stock-panel" aria-current="true">Остатки</button>
         <button type="button" data-panel="products-panel">Товары</button>
@@ -51,6 +51,16 @@
         <div class="scroll" id="movements-table" hidden><table><thead><tr><th>Заказ</th><th>Товары</th><th>Статус</th><th>Резерв до</th></tr></thead><tbody id="movements"></tbody></table></div>
       </section>
     </section>
+    <dialog id="profile-dialog" aria-labelledby="profile-title">
+      <h2 id="profile-title">Профиль</h2>
+      <p class="profile-email">Email: <span id="profile-email"></span></p>
+      <dl>
+        <dt>Фамилия</dt><dd id="profile-lastName"></dd>
+        <dt>Имя</dt><dd id="profile-firstName"></dd>
+        <dt>Отчество</dt><dd id="profile-middleName"></dd>
+      </dl>
+      <button id="profile-close" class="secondary" type="button">Закрыть</button>
+    </dialog>
     <dialog id="product-dialog" aria-labelledby="product-title"><h2 id="product-title">Товар</h2><form id="product-form">
             <label>Артикул <input name="id" maxlength="80" required></label>
             <label>Название <input name="name" maxlength="160" required></label>

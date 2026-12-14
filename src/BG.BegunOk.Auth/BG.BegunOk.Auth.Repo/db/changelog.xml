@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+﻿<?xml version="1.0" encoding="UTF-8"?>
 <databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
                    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
                    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.33.xsd">
@@ -9,4 +9,5 @@
     <include file="migrations/20261211_2240_disable_cascade_delete.sql" relativeToChangelogFile="true" />
     <include file="migrations/20261214_1200_add_employee_login.sql" relativeToChangelogFile="true" />
     <include file="migrations/20261214_2225_add_disabled_account.sql" relativeToChangelogFile="true" />
+    <include file="migrations/20261214_2240_add_employee_name_parts.sql" relativeToChangelogFile="true" />
 </databaseChangeLog>

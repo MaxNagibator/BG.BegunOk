@@ -5,3 +5,6 @@ end_of_line = crlf
 
 [{Dockerfile,Dockerfile.*,*.Dockerfile,*.sh,*.bash,*.conf,.dockerignore,compose.yaml,compose.yml}]
 end_of_line = lf
+
+[.githooks/pre-commit]
+end_of_line = lf

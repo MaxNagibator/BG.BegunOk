@@ -1,4 +1,4 @@
-using System.Net.Mail;
+﻿using System.Net.Mail;
 
 namespace BG.BegunOk.Auth.Business;
 
@@ -8,13 +8,13 @@ public sealed class AccountService(IAccountRepository accounts, IPasswordHashes 
         CreateAsync(email, password, Account.Customer, [], cancellationToken);
 
     public Task<AccountCreation> CreateEmployeeAsync(string? email, string? password, string[] permissions,
-        CancellationToken cancellationToken, string? login = null)
+        CancellationToken cancellationToken, string? login = null, EmployeeName? name = null)
     {
         if (permissions.Any(permission => !EmployeePermissions.IsSupported(permission)))
             return Task.FromResult(new AccountCreation(null, AccountCreationError.InvalidPermissions));
 
         return CreateAsync(email, password, Account.Employee, permissions.Distinct(StringComparer.Ordinal).ToArray(),
-            cancellationToken, login);
+            cancellationToken, login, name);
     }
 
     public async Task<bool> CreateLocalAdminAsync(CancellationToken cancellationToken)
@@ -35,7 +35,7 @@ public sealed class AccountService(IAccountRepository accounts, IPasswordHashes 
     }
 
     private async Task<AccountCreation> CreateAsync(string? email, string? password, string type, string[] permissions,
-        CancellationToken cancellationToken, string? login = null)
+        CancellationToken cancellationToken, string? login = null, EmployeeName? name = null)
     {
         login = string.IsNullOrWhiteSpace(login) ? null : login.Trim();
         if (login is not null && (login.Length > 64 ||
@@ -48,7 +48,7 @@ public sealed class AccountService(IAccountRepository accounts, IPasswordHashes 
             password is not { Length: >= 8 and <= 128 })
             return new AccountCreation(null, AccountCreationError.InvalidCredentials);
 
-        var account = new Account(Guid.NewGuid(), email, "", type, permissions, Login: login);
+        var account = new Account(Guid.NewGuid(), email, "", type, permissions, Login: login, Name: name);
         account = account with { PasswordHash = hashes.Hash(account, password) };
         return await accounts.CreateAsync(account, cancellationToken)
             ? new AccountCreation(account, null)

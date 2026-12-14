@@ -1,10 +1,21 @@
-x-api-environment: &api-environment
+﻿x-api-environment: &api-environment
   ASPNETCORE_URLS: http://+:8080
   Auth__SigningKey: "${BEGUNOK_SIGNING_KEY:-YmVndW5vay1sb2NhbC1jb21wb3NlLXNpZ25pbmcta2V5LW9ubHk=}"
 
+x-logistic-key: &logistic-key "${BEGUNOK_LOGISTIC_KEY:-begunok-local-logistic}"
+
 services:
-  postgres:
+  mail-mock:
+    build: src/BG.BegunOk.Mail.Mock
+    volumes:
+      - ./.local-mail:/data
+    ports:
+      - "127.0.0.1:5180:8080"
+
+  db:
     image: postgres:17
+    ports:
+      - "127.0.0.1:28001:5432"
     environment:
       POSTGRES_DB: begunok_auth
       POSTGRES_USER: begunok
@@ -17,14 +28,32 @@ services:
       timeout: 3s
       retries: 20
 
-  auth-migrations:
-    image: liquibase/liquibase:4.33.0
+  db-init:
+    image: postgres:17
     depends_on:
-      postgres:
+      db:
         condition: service_healthy
     environment:
+      PGHOST: db
+      PGUSER: begunok
+      PGPASSWORD: "${BEGUNOK_DB_PASSWORD:-begunok-local}"
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        for database in begunok_auth begunok_customers begunok_orders begunok_logistic begunok_warehouse begunok_staff; do
+          if ! psql --dbname="$$database" --no-psqlrc --command='SELECT 1' >/dev/null 2>&1; then
+            createdb "$$database"
+          fi
+        done
+
+  migrations-auth:
+    image: liquibase/liquibase:4.33.0
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    environment:
       LIQUIBASE_COMMAND_CHANGELOG_FILE: changelog.xml
-      LIQUIBASE_COMMAND_URL: jdbc:postgresql://postgres:5432/begunok_auth
+      LIQUIBASE_COMMAND_URL: jdbc:postgresql://db:5432/begunok_auth
       LIQUIBASE_COMMAND_USERNAME: begunok
       LIQUIBASE_COMMAND_PASSWORD: "${BEGUNOK_DB_PASSWORD:-begunok-local}"
     volumes:
@@ -40,25 +69,157 @@ services:
         PROJECT_PATH: BG.BegunOk.Auth.Api/BG.BegunOk.Auth.Api.csproj
     command: ["BG.BegunOk.Auth.Api.dll"]
     depends_on:
-      auth-migrations:
+      mail-mock:
+        condition: service_started
+      migrations-auth:
         condition: service_completed_successfully
     environment:
       <<: *api-environment
-      ConnectionStrings__Auth: 'Host=postgres;Database=begunok_auth;Username=begunok;Password="${BEGUNOK_DB_PASSWORD:-begunok-local}"'
+      Staff__AuthKey: &staff-auth-key "${BEGUNOK_STAFF_AUTH_KEY:-begunok-local-staff-auth}"
+      Mail__DeliveryType: Mock/File
+      Mail__InboxUrl: http://mail-mock:8080/messages
+      ConnectionStrings__Auth: 'Host=db;Database=begunok_auth;Username=begunok;Password="${BEGUNOK_DB_PASSWORD:-begunok-local}"'
     ports:
       - "127.0.0.1:5101:8080"
+
+  migrations-customers:
+    image: liquibase/liquibase:4.33.0
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    environment:
+      LIQUIBASE_COMMAND_CHANGELOG_FILE: changelog.xml
+      LIQUIBASE_COMMAND_URL: jdbc:postgresql://db:5432/begunok_customers
+      LIQUIBASE_COMMAND_USERNAME: begunok
+      LIQUIBASE_COMMAND_PASSWORD: "${BEGUNOK_DB_PASSWORD:-begunok-local}"
+    command: ["--search-path=/liquibase/changelog", "update"]
+    volumes:
+      - ./src/BG.BegunOk.Customers/BG.BegunOk.Customers.Api/db:/liquibase/changelog:ro
+
+  customers:
+    build:
+      context: .
+      dockerfile: Dockerfile.dotnet
+      args:
+        TEAM_DIR: src/BG.BegunOk.Customers
+        PROJECT_PATH: BG.BegunOk.Customers.Api/BG.BegunOk.Customers.Api.csproj
+    command: ["BG.BegunOk.Customers.Api.dll"]
+    depends_on:
+      migrations-customers:
+        condition: service_completed_successfully
+    environment:
+      <<: *api-environment
+      ConnectionStrings__Customers: 'Host=db;Database=begunok_customers;Username=begunok;Password="${BEGUNOK_DB_PASSWORD:-begunok-local}"'
+    ports:
+      - "127.0.0.1:5105:8080"
+
+  migrations-orders:
+    image: liquibase/liquibase:4.33.0
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    environment:
+      LIQUIBASE_COMMAND_CHANGELOG_FILE: changelog.xml
+      LIQUIBASE_COMMAND_URL: jdbc:postgresql://db:5432/begunok_orders
+      LIQUIBASE_COMMAND_USERNAME: begunok
+      LIQUIBASE_COMMAND_PASSWORD: "${BEGUNOK_DB_PASSWORD:-begunok-local}"
+    command: ["--search-path=/liquibase/changelog", "update"]
+    volumes:
+      - ./src/BG.BegunOk.Orders/BG.BegunOk.Orders.Repo/db:/liquibase/changelog:ro
+
+  migrations-logistic:
+    image: liquibase/liquibase:4.33.0
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    environment:
+      LIQUIBASE_COMMAND_CHANGELOG_FILE: changelog.xml
+      LIQUIBASE_COMMAND_URL: jdbc:postgresql://db:5432/begunok_logistic
+      LIQUIBASE_COMMAND_USERNAME: begunok
+      LIQUIBASE_COMMAND_PASSWORD: "${BEGUNOK_DB_PASSWORD:-begunok-local}"
+    command: ["--search-path=/liquibase/changelog", "update"]
+    volumes:
+      - ./src/BG.BegunOk.Logistic/BG.BegunOk.Logistic.Api/db:/liquibase/changelog:ro
+
+  logistic:
+    build:
+      context: .
+      dockerfile: Dockerfile.dotnet
+      args:
+        TEAM_DIR: src/BG.BegunOk.Logistic
+        PROJECT_PATH: BG.BegunOk.Logistic.Api/BG.BegunOk.Logistic.Api.csproj
+    command: ["BG.BegunOk.Logistic.Api.dll"]
+    depends_on:
+      migrations-logistic:
+        condition: service_completed_successfully
+    environment:
+      <<: *api-environment
+      ConnectionStrings__Logistic: 'Host=db;Database=begunok_logistic;Username=begunok;Password="${BEGUNOK_DB_PASSWORD:-begunok-local}"'
+      Logistic__IngressKey: *logistic-key
+    ports:
+      - "127.0.0.1:5104:8080"
 
   orders:
     build:
       context: .
       dockerfile: Dockerfile.dotnet
       args:
-        TEAM_DIR: src/BG.BegunOk.Orders.Api
-        PROJECT_PATH: BG.BegunOk.Orders.Api.csproj
+        TEAM_DIR: src/BG.BegunOk.Orders
+        PROJECT_PATH: BG.BegunOk.Orders.Api/BG.BegunOk.Orders.Api.csproj
     command: ["BG.BegunOk.Orders.Api.dll"]
-    environment: *api-environment
+    depends_on:
+      warehouse:
+        condition: service_started
+      logistic:
+        condition: service_started
+      migrations-orders:
+        condition: service_completed_successfully
+    environment:
+      <<: *api-environment
+      ConnectionStrings__Orders: 'Host=db;Database=begunok_orders;Username=begunok;Password="${BEGUNOK_DB_PASSWORD:-begunok-local}"'
+      Warehouse__Url: http://warehouse:8080/
+      Logistic__Url: http://logistic:8080/
+      Logistic__IngressKey: *logistic-key
     ports:
       - "127.0.0.1:5102:8080"
+
+  migrations-warehouse:
+    image: liquibase/liquibase:4.33.0
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    environment:
+      LIQUIBASE_COMMAND_CHANGELOG_FILE: changelog.xml
+      LIQUIBASE_COMMAND_URL: jdbc:postgresql://db:5432/begunok_warehouse
+      LIQUIBASE_COMMAND_USERNAME: begunok
+      LIQUIBASE_COMMAND_PASSWORD: "${BEGUNOK_DB_PASSWORD:-begunok-local}"
+    command: ["--search-path=/liquibase/changelog", "update"]
+    volumes:
+      - ./src/BG.BegunOk.WareHouse/BG.BegunOk.WareHouse.Repo/db:/liquibase/changelog:ro
+
+  warehouse:
+    build:
+      context: .
+      dockerfile: Dockerfile.dotnet
+      args:
+        TEAM_DIR: src/BG.BegunOk.WareHouse
+        PROJECT_PATH: BG.BegunOk.WareHouse.Api/BG.BegunOk.WareHouse.Api.csproj
+    command: ["BG.BegunOk.WareHouse.Api.dll"]
+    depends_on:
+      migrations-warehouse:
+        condition: service_completed_successfully
+    environment:
+      <<: *api-environment
+      ConnectionStrings__Warehouse: 'Host=db;Database=begunok_warehouse;Username=begunok;Password="${BEGUNOK_DB_PASSWORD:-begunok-local}"'
+
+  warehouse-arm:
+    build:
+      context: src/BG.BegunOk.WareHouse.Arm
+    depends_on:
+      - auth
+      - warehouse
+    ports:
+      - "127.0.0.1:5174:8080"
 
   portal:
     build:
@@ -67,8 +228,53 @@ services:
     depends_on:
       - auth
       - orders
+      - customers
     ports:
       - "127.0.0.1:5173:8080"
+
+  migrations-staff:
+    image: liquibase/liquibase:4.33.0
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    environment:
+      LIQUIBASE_COMMAND_CHANGELOG_FILE: changelog.xml
+      LIQUIBASE_COMMAND_URL: jdbc:postgresql://db:5432/begunok_staff
+      LIQUIBASE_COMMAND_USERNAME: begunok
+      LIQUIBASE_COMMAND_PASSWORD: "${BEGUNOK_DB_PASSWORD:-begunok-local}"
+    volumes:
+      - ./src/BG.BegunOk.Staff/BG.BegunOk.Staff.Api/db:/liquibase/changelog:ro
+    command: ["--search-path=/liquibase/changelog", "update"]
+
+  staff:
+    build:
+      context: .
+      dockerfile: Dockerfile.dotnet
+      args:
+        TEAM_DIR: src/BG.BegunOk.Staff
+        PROJECT_PATH: BG.BegunOk.Staff.Api/BG.BegunOk.Staff.Api.csproj
+    command: ["BG.BegunOk.Staff.Api.dll"]
+    depends_on:
+      auth:
+        condition: service_started
+      migrations-staff:
+        condition: service_completed_successfully
+    environment:
+      <<: *api-environment
+      Staff__AuthKey: *staff-auth-key
+      Staff__AuthUrl: http://auth:8080
+      ConnectionStrings__Staff: 'Host=db;Database=begunok_staff;Username=begunok;Password="${BEGUNOK_DB_PASSWORD:-begunok-local}"'
+    ports:
+      - "127.0.0.1:5106:8080"
+
+  staff-arm:
+    build:
+      context: src/BG.BegunOk.Staff.Arm
+    depends_on:
+      - auth
+      - staff
+    ports:
+      - "127.0.0.1:5175:8080"
 
 volumes:
   auth-data:

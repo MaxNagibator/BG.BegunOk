@@ -1,4 +1,4 @@
-const byId = id => document.getElementById(id)
+﻿const byId = id => document.getElementById(id)
 const login = byId('login-form')
 const message = byId('message')
 const sessionKey = 'begunok.warehouse.accessToken'
@@ -22,7 +22,7 @@ function showLogin() {
 function showIdentity(account) {
   const identity = byId('signed-in')
   identity.hidden = !account
-  identity.querySelector('strong').textContent = account?.login || account?.email || ''
+  identity.textContent = account?.login || account?.email || ''
 }
 
 async function restoreIdentity() {
@@ -227,6 +227,22 @@ for (const [kind, path, success] of [
     }
   })
 }
+
+const profileDialog = byId('profile-dialog')
+byId('profile-close').addEventListener('click', () => profileDialog.close())
+
+byId('signed-in').addEventListener('click', event => {
+  const savedToken = token
+  run(event.currentTarget, async () => {
+    const profile = await api('auth/me')
+    if (token !== savedToken) return
+    byId('profile-email').textContent = profile.email
+    for (const name of ['lastName', 'firstName', 'middleName']) {
+      byId('profile-' + name).textContent = profile[name] || '—'
+    }
+    profileDialog.showModal()
+  })
+})
 
 byId('refresh').addEventListener('click', event => run(event.currentTarget, refresh))
 byId('logout').addEventListener('click', () => { showLogin(); notify('') })

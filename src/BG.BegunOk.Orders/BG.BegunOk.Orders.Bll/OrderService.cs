@@ -1,4 +1,4 @@
-namespace BG.BegunOk.Orders.Bll;
+﻿namespace BG.BegunOk.Orders.Bll;
 
 public sealed class OrderService(Catalog catalog, IOrderRepository orders, IWarehouse warehouse)
 {
@@ -8,11 +8,11 @@ public sealed class OrderService(Catalog catalog, IOrderRepository orders, IWare
         var address = request.Address?.Trim();
         var paymentMethod = request.PaymentMethod ?? "mock";
         if (paymentMethod is not ("mock" or "card" or "sbp"))
-            return new(OrderOutcome.Invalid, Message: "Р’С‹Р±РµСЂРёС‚Рµ СЃРїРѕСЃРѕР± РѕРїР»Р°С‚С‹.");
+            return new(OrderOutcome.Invalid, Message: "Выберите способ оплаты.");
 
         if (request.RequestId == Guid.Empty || address is not { Length: >= 5 and <= 240 } ||
             request.Items is not { Length: > 0 } || request.Items.Length > Catalog.Products.Count)
-            return new(OrderOutcome.Invalid, Message: "РџСЂРѕРІРµСЂСЊС‚Рµ Р°РґСЂРµСЃ РґРѕСЃС‚Р°РІРєРё Рё РєРѕСЂР·РёРЅСѓ.");
+            return new(OrderOutcome.Invalid, Message: "Проверьте адрес доставки и корзину.");
 
         var items = new List<OrderItem>();
         var seen = new HashSet<string>();
@@ -20,7 +20,7 @@ public sealed class OrderService(Catalog catalog, IOrderRepository orders, IWare
         {
             if (line?.ProductId is null || line.Quantity is < 1 or > 20 ||
                 !seen.Add(line.ProductId) || catalog.Get(line.ProductId) is not { } product)
-                return new(OrderOutcome.Invalid, Message: "РџСЂРѕРІРµСЂСЊС‚Рµ С‚РѕРІР°СЂС‹ Рё РєРѕР»РёС‡РµСЃС‚РІРѕ РІ РєРѕСЂР·РёРЅРµ.");
+                return new(OrderOutcome.Invalid, Message: "Проверьте товары и количество в корзине.");
 
             items.Add(new OrderItem(product.Id, product.Name, product.Price, line.Quantity));
         }
@@ -33,9 +33,9 @@ public sealed class OrderService(Catalog catalog, IOrderRepository orders, IWare
         {
             var result = await warehouse.AllocateAsync(candidate, checkout, cancellationToken);
             if (result == AllocationResult.Conflict)
-                return new(OrderOutcome.Conflict, Message: "РўРѕРІР°СЂР° РЅРµРґРѕСЃС‚Р°С‚РѕС‡РЅРѕ РёР»Рё СЃРѕСЃС‚Р°РІ СЂРµР·РµСЂРІР° СѓР¶Рµ РёР·РјРµРЅРёР»СЃСЏ.");
+                return new(OrderOutcome.Conflict, Message: "Товара недостаточно или состав резерва уже изменился.");
             if (result != AllocationResult.Allocated)
-                return new(OrderOutcome.WarehouseUnavailable, Message: "РЎРєР»Р°Рґ РІСЂРµРјРµРЅРЅРѕ РЅРµРґРѕСЃС‚СѓРїРµРЅ.");
+                return new(OrderOutcome.WarehouseUnavailable, Message: "Склад временно недоступен.");
             if (!checkout)
                 return new(OrderOutcome.Reserved);
 
@@ -45,10 +45,12 @@ public sealed class OrderService(Catalog catalog, IOrderRepository orders, IWare
                     ?? throw new InvalidOperationException("The existing order could not be loaded.");
         }
 
-        if (order.Address != address || order.PaymentMethod != paymentMethod || !order.Items.SequenceEqual(sortedItems))
-            return new(OrderOutcome.Conflict, Message: "Р­С‚РѕС‚ РёРґРµРЅС‚РёС„РёРєР°С‚РѕСЂ СѓР¶Рµ РёСЃРїРѕР»СЊР·РѕРІР°РЅ РґР»СЏ РґСЂСѓРіРѕРіРѕ Р·Р°РєР°Р·Р°.");
+        var savedLines = order.Items.Select(item => (item.ProductId, item.UnitPrice, item.Quantity));
+        var requestedLines = sortedItems.Select(item => (item.ProductId, item.UnitPrice, item.Quantity));
+        if (order.Address != address || order.PaymentMethod != paymentMethod || !savedLines.SequenceEqual(requestedLines))
+            return new(OrderOutcome.Conflict, Message: "Этот идентификатор уже использован для другого заказа.");
 
-        if (!checkout) return new(OrderOutcome.Conflict, Message: "Р—Р°РєР°Р· СѓР¶Рµ РѕС„РѕСЂРјР»РµРЅ.");
+        if (!checkout) return new(OrderOutcome.Conflict, Message: "Заказ уже оформлен.");
 
         return ReferenceEquals(order, candidate)
             ? new(OrderOutcome.Created, order)

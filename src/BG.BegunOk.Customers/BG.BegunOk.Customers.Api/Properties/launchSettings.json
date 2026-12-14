@@ -1,0 +1,12 @@
+{
+  "profiles": {
+    "BG.BegunOk.Customers.Api": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      },
+      "applicationUrl": "https://localhost:54615;http://localhost:54620"
+    }
+  }
+}

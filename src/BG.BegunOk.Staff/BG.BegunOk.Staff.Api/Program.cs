@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using BG.BegunOk.Staff.Api;
@@ -51,7 +51,7 @@ staff.MapGet("", async (HttpContext http, IHttpClientFactory clients, NpgsqlData
     return Results.Ok(cards.Select(card =>
     {
         credentials.TryGetValue(card.Id, out var account);
-        return new Employee(card.Id, card.Email, account?.Permissions ?? [], account?.Login, card.Disabled);
+        return new Employee(card.Id, card.Email, account?.Permissions ?? [], account?.Login, card.Disabled, account?.Name);
     }));
 });
 
@@ -135,7 +135,8 @@ static Task ImportAsync(NpgsqlConnection connection, Employee account, NpgsqlTra
     ON CONFLICT (id) DO NOTHING
     """, account, transaction, cancellationToken: ct));
 
-internal sealed record Employee(Guid Id, string Email, string[] Permissions, string? Login, bool Disabled);
+internal sealed record Employee(Guid Id, string Email, string[] Permissions, string? Login, bool Disabled, EmployeeName? Name);
+internal sealed record EmployeeName(string? LastName, string? FirstName, string? MiddleName);
 internal sealed record EmployeeCard(Guid Id, string Email, bool Disabled);
 internal sealed record EmployeeStatus(bool Disabled);
 

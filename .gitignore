@@ -6,3 +6,4 @@ dotnet-install.ps1
 **/dist/
 .vs/
 .env
+/.local-mail/

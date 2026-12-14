@@ -1,11 +1,13 @@
-# Бегунок
+﻿# Бегунок
 
 Прототип сервиса доставки продуктов. В кабинете можно зарегистрироваться, собрать корзину, указать адрес, оформить заказ с тестовой оплатой и посмотреть историю.
 
 | Проект | Назначение | Локальный адрес |
 | --- | --- | --- |
 | `BG.BegunOk.Auth.Api` | Регистрация, вход и выпуск JWT на один час | `127.0.0.1:5101` |
+| `BG.BegunOk.Customers.Api` | Сохранённые адреса доставки клиентов | `127.0.0.1:5105` |
 | `BG.BegunOk.Orders.Api` | Каталог, оформление и история заказов | `127.0.0.1:5102` |
+| `BG.BegunOk.Logistic.Api` | Приём и просмотр заказов на доставку | `127.0.0.1:5104` |
 | `BG.BegunOk.Orders.UserPortal` | Личный кабинет на Vue 3 | `127.0.0.1:5173` |
 
 ## Локальный запуск
@@ -16,15 +18,15 @@
 docker compose up --build -d
 ```
 
-Откройте [личный кабинет](http://127.0.0.1:5173). Compose запускает PostgreSQL, применяет миграции Liquibase в схеме `public` и затем запускает Auth. Nginx раздаёт Vue и проксирует запросы к обоим API.
+Откройте [личный кабинет](http://127.0.0.1:5173). Compose запускает PostgreSQL, применяет миграции Liquibase перед запуском Auth, Orders и Logistic. Nginx раздаёт Vue и проксирует запросы к обоим API.
 
 ```powershell
 docker compose ps -a
-docker compose logs auth-migrations auth orders portal
+docker compose logs auth-migrations orders-migrations logistic-migrations auth orders logistic portal
 docker compose down
 ```
 
-Контейнер `auth-migrations` завершится с кодом 0 после успешного применения миграций. Обычный `docker compose down` сохраняет пользователей и права в томе `auth-data`. Порты опубликованы только на `127.0.0.1`. Для этого режима в Compose заданы локальные значения пароля PostgreSQL и ключа JWT. Их можно переопределить через `BEGUNOK_DB_PASSWORD` и `BEGUNOK_SIGNING_KEY` в корневом `.env`. Для существующего тома смена пароля в `.env` требует также сменить пароль роли PostgreSQL.
+Контейнер `migrations-auth` завершится с кодом 0 после успешного применения миграций. Обычный `docker compose down` сохраняет пользователей, права, заказы и доставки в томе `auth-data`. Порты опубликованы только на `127.0.0.1`. Для этого режима в Compose заданы локальные значения пароля PostgreSQL, ключа JWT и ключа приёма доставок. Их можно переопределить через `BEGUNOK_DB_PASSWORD`, `BEGUNOK_SIGNING_KEY` и `BEGUNOK_LOGISTIC_KEY` в корневом `.env`. Для существующего тома смена пароля в `.env` требует также сменить пароль роли PostgreSQL.
 
 ## Структура Auth
 
@@ -33,6 +35,7 @@ docker compose down
 | `BG.BegunOk.Auth.Business` | Модель аккаунта, регистрация, проверка учётных данных и правила для сотрудников |
 | `BG.BegunOk.Auth.Repo` | Хранение аккаунтов и прав в PostgreSQL, миграции Liquibase в `db/` |
 | `BG.BegunOk.Auth.Api` | Группы маршрутов Minimal API, JWT, проверка состояния и команда создания сотрудника |
+| `BG.BegunOk.Customers.Api` | Сохранённые адреса доставки клиентов | `127.0.0.1:5105` |
 
 Все проекты входят в решение `BG.BegunOk.slnx`.
 
@@ -47,6 +50,8 @@ $env:LIQUIBASE_COMMAND_URL = 'jdbc:postgresql://127.0.0.1:5432/begunok_auth'
 $env:LIQUIBASE_COMMAND_USERNAME = '<пользователь миграций>'
 $env:LIQUIBASE_COMMAND_PASSWORD = '<пароль>'
 liquibase --search-path=src/BG.BegunOk.Auth/BG.BegunOk.Auth.Repo/db --changelog-file=changelog.xml update
+liquibase --search-path=src/BG.BegunOk.Orders/BG.BegunOk.Orders.Repo/db --changelog-file=changelog.xml update
+liquibase --search-path=src/BG.BegunOk.Logistic/BG.BegunOk.Logistic.Api/db --changelog-file=changelog.xml update
 ```
 
 В первом окне создайте случайный ключ и запустите Auth:
@@ -58,14 +63,25 @@ $env:Auth__SigningKey
 dotnet run --project src/BG.BegunOk.Auth/BG.BegunOk.Auth.Api
 ```
 
-Во втором окне задайте то же значение ключа и запустите Orders API:
+Во втором окне задайте тот же ключ JWT, строку подключения и ключ приёма доставок. Запустите Orders API:
 
 ```powershell
 $env:Auth__SigningKey = '<значение из первого окна>'
-dotnet run --project src/BG.BegunOk.Orders.Api
+$env:ConnectionStrings__Orders = 'Host=127.0.0.1;Database=begunok_auth;Username=<пользователь Orders>;Password=<пароль>'
+$env:Logistic__IngressKey = '<общий ключ Orders и Logistic>'
+dotnet run --project src/BG.BegunOk.Orders/BG.BegunOk.Orders.Api
 ```
 
-В третьем окне запустите кабинет:
+В отдельном окне запустите Logistic API с теми же ключами:
+
+```powershell
+$env:Auth__SigningKey = '<значение из первого окна>'
+$env:ConnectionStrings__Logistic = 'Host=127.0.0.1;Database=begunok_auth;Username=<пользователь Logistic>;Password=<пароль>'
+$env:Logistic__IngressKey = '<общий ключ Orders и Logistic>'
+dotnet run --project src/BG.BegunOk.Logistic/BG.BegunOk.Logistic.Api
+```
+
+В следующем окне запустите кабинет:
 
 ```powershell
 cd src/BG.BegunOk.Orders.UserPortal
@@ -75,10 +91,24 @@ npm run dev
 
 Откройте [личный кабинет](http://127.0.0.1:5173). Vite проксирует запросы к обоим API.
 
-У всех трёх проектов есть `GET /healthz`. У портала проверка подтверждает доступность статических файлов.
+У сервисов есть `GET /healthz`. У портала проверка подтверждает доступность статических файлов.
 Правила доступа к БД, ведения SQL-миграций и их применения через Liquibase описаны в [AGENTS.md](AGENTS.md).
 
 ## Пользователи и права
+
+АРМ кладовщика открывается на [127.0.0.1:5174](http://127.0.0.1:5174) после запуска Compose. Войдите сотрудником с правом `warehouse.manage`. В АРМ видны доступные остатки, активные резервы и списания. Приёмка увеличивает остаток выбранного товара.
+
+Кадровое АРМ доступно на [127.0.0.1:5175](http://127.0.0.1:5175). В нём можно создавать учётки сотрудников и менять права на склад и заказы. Права включаются в токен при входе, срок действия токена — один час.
+
+Для локальной проверки обоих АРМ один раз создайте администратора командой:
+
+```powershell
+docker compose exec auth dotnet BG.BegunOk.Auth.Api.dll create-local-admin
+```
+
+Логин и пароль — `admin`. Используйте эту учётку только в локальном Compose.
+
+При переходе покупателя к оплате склад резервирует позиции на 15 минут. Успешная тестовая оплата переводит резерв в списание. Просроченный резерв возвращается в доступный остаток при следующем обращении к складу. Склад хранит остатки и операции в памяти, поэтому перезапуск возвращает начальные остатки из конфигурации.
 
 Публичная регистрация создаёт покупателя. Для создания сотрудника в запущенном Compose выполните:
 
@@ -103,7 +133,7 @@ dotnet run --project src/BG.BegunOk.Auth/BG.BegunOk.Auth.Api -- create-employee 
 | Право | Что доступно сейчас |
 | --- | --- |
 | `orders.manage` | Просмотр всех заказов и смена их статуса через API сотрудников |
-| `warehouse.manage` | Право сохраняется и передаётся в JWT для будущего сервиса склада |
+| `warehouse.manage` | Просмотр остатков и операций склада, приёмка товаров в АРМ |
 
 ## API
 
@@ -123,4 +153,21 @@ dotnet run --project src/BG.BegunOk.Auth/BG.BegunOk.Auth.Api -- create-employee 
 
 Допустимые статусы заказа — `accepted`, `assembling`, `out_for_delivery`, `delivered` и `cancelled`. Отмена меняет статус заказа, псевдооплата остаётся в истории.
 
-Аккаунты и права сохраняются в PostgreSQL. Заказы живут в памяти Orders API, после его перезапуска история очищается. Корзина и сессия кабинета живут до обновления страницы.
+Аккаунты и права сохраняются в PostgreSQL. Заказы, очередь отправки и принятые доставки сохраняются в PostgreSQL. Корзина и сессия кабинета живут до обновления страницы.
+
+## Передача заказов в логистику
+
+После подтверждения списания складом Orders API сохраняет заказ и запись outbox одной транзакцией. Фоновый обработчик отправляет адрес и позиции заказа в Logistic API. При сбое он повторяет попытку через 30 секунд. Logistic API принимает заказ по паре `customerId` и `orderId`. Повторная отправка сохраняет одну доставку. Внутренний запрос использует заголовок `X-Logistic-Key`.
+
+Сотрудник с правом `orders.manage` может проверить поступившие доставки по адресу `http://127.0.0.1:5104`.
+
+| Метод | Путь |
+| --- | --- |
+| GET | `/api/staff/deliveries` |
+| GET | `/api/staff/deliveries/{customerId}/{orderId}` |
+
+## Базы данных сервисов
+
+Docker Compose запускает один PostgreSQL с отдельной базой для каждого сервиса: begunok_auth, begunok_customers, begunok_orders, begunok_logistic, begunok_warehouse и begunok_staff. Liquibase каждого сервиса подключается к его базе.
+
+Для подключения с хоста используйте 127.0.0.1:28001 и пользователя begunok. Пароль задаёт BEGUNOK_DB_PASSWORD, по умолчанию begunok-local.

@@ -1,4 +1,4 @@
-using BG.BegunOk.Auth.Business;
+﻿using BG.BegunOk.Auth.Business;
 using BG.BegunOk.Auth.Repo;
 
 namespace BG.BegunOk.Auth.Api.Endpoints;
@@ -33,11 +33,14 @@ internal static class StaffEndpoints
 
     private static async Task<IResult> CreateAsync(NewEmployee request, AccountService accounts, EmployeeMail mail, CancellationToken ct)
     {
-        var result = await accounts.CreateEmployeeAsync(request.Email, request.Password, request.Permissions ?? [], ct, request.Login);
+        var name = request.Name?.Trimmed();
+        if (name is not null && !name.IsValid()) return InvalidName();
+
+        var result = await accounts.CreateEmployeeAsync(request.Email, request.Password, request.Permissions ?? [], ct, request.Login, name);
         if (result.Account is { } employee)
         {
             await mail.SendWelcomeAsync(employee.Email);
-            return Results.Created($"/internal/staff/employees/{employee.Id}", new { employee.Id, employee.Email, employee.Permissions, employee.Login });
+            return Results.Created($"/internal/staff/employees/{employee.Id}", new { employee.Id, employee.Email, employee.Permissions, employee.Login, employee.Name });
         }
 
         return result.Error == AccountCreationError.EmailTaken
@@ -53,11 +56,16 @@ internal static class StaffEndpoints
         if (request.Permissions is null || request.Permissions.Any(permission => !EmployeePermissions.IsSupported(permission)))
             return Results.BadRequest(new { message = "Недопустимый список прав." });
 
-        return await accounts.SetEmployeePermissionsAsync(id, request.Permissions.Distinct().ToArray(), ct)
+        var name = request.Name?.Trimmed();
+        if (name is not null && !name.IsValid()) return InvalidName();
+
+        return await accounts.SetEmployeePermissionsAsync(id, request.Permissions.Distinct().ToArray(), ct, name)
             ? Results.NoContent() : Results.NotFound();
     }
 
-    private sealed record NewEmployee(string? Email, string? Password, string[]? Permissions, string? Login);
+    private static IResult InvalidName() => Results.BadRequest(new { message = "В каждом поле ФИО допускается до 80 символов." });
+
+    private sealed record NewEmployee(string? Email, string? Password, string[]? Permissions, string? Login, EmployeeName? Name);
     private sealed record EmployeeStatus(bool Disabled);
-    private sealed record PermissionUpdate(string[]? Permissions);
+    private sealed record PermissionUpdate(string[]? Permissions, EmployeeName? Name);
 }

@@ -1,9 +1,21 @@
-namespace BG.BegunOk.Auth.Business;
+﻿namespace BG.BegunOk.Auth.Business;
 
-public sealed record Account(Guid Id, string Email, string PasswordHash, string AccountType, string[] Permissions, string? FullName = null, string? Login = null)
+public sealed record Account(Guid Id, string Email, string PasswordHash, string AccountType, string[] Permissions, string? FullName = null, string? Login = null, EmployeeName? Name = null)
 {
     public const string Customer = "customer";
     public const string Employee = "employee";
+}
+
+public sealed record EmployeeName(string? LastName, string? FirstName, string? MiddleName)
+{
+    public EmployeeName Trimmed() => new(Normalize(LastName), Normalize(FirstName), Normalize(MiddleName));
+
+    public bool IsValid() => Valid(LastName) && Valid(FirstName) && Valid(MiddleName);
+
+    private static string? Normalize(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private static bool Valid(string? value) =>
+        value is null || (value.Length <= 80 && !value.Any(char.IsControl));
 }
 
 public static class EmployeePermissions
