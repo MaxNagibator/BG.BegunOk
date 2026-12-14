@@ -58,9 +58,49 @@ function PermissionFields({ selected = [] }) {
   ));
 }
 
+function EmployeeDialog({ employee, onSave, onClose }) {
+  const dialog = useRef(null);
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    const element = dialog.current;
+    element.showModal();
+    return () => element.close();
+  }, []);
+
+  return <dialog ref={dialog} aria-labelledby="employee-dialog-title"
+    onCancel={event => { event.preventDefault(); onClose(); }}>
+    <h2 id="employee-dialog-title">{employee ? "Редактировать сотрудника" : "Новый сотрудник"}</h2>
+    {employee && <p className="employee-email">{employee.email}</p>}
+    <p className="dialog-message" role="status" hidden={!message}>{message}</p>
+    <ActionForm label={employee ? "Сохранить права" : "Создать"} onAction={onSave} onMessage={setMessage}>
+      {!employee && <>
+        <label>Логин (необязательно) <input name="login" maxLength={64} /></label>
+        <label>Email <input name="email" type="email" maxLength={254} required /></label>
+        <label>Пароль <input name="password" type="password" autoComplete="new-password"
+          minLength={8} maxLength={128} required /></label>
+      </>}
+      <fieldset>
+        <legend>Права доступа</legend>
+        <PermissionFields selected={employee?.permissions} />
+      </fieldset>
+    </ActionForm>
+    <button className="secondary dialog-close" type="button" onClick={onClose}>Закрыть</button>
+  </dialog>;
+}
+
+function employeePermissions(employee) {
+  const labels = permissions.filter(([value]) => employee.permissions.includes(value)).map(([, label]) => label);
+  if (employee.permissions.includes("staff.manage")) labels.unshift("Отдел кадров");
+  return labels.join(", ") || "Без дополнительных прав";
+}
+
+
 function App() {
   const [token, setToken] = useState(() => sessionStorage.getItem(sessionKey));
   const activeToken = useRef(token);
+  const [editor, setEditor] = useState(null);
+  const [loading, setLoading] = useState(Boolean(token));
   const [employees, setEmployees] = useState([]);
   const [message, setMessage] = useState("");
 
@@ -69,6 +109,8 @@ function App() {
     activeToken.current = null;
     setToken(null);
     setEmployees([]);
+    setEditor(null);
+    setLoading(false);
     setMessage(text);
   }
 
@@ -89,6 +131,8 @@ function App() {
       if (activeToken.current === savedToken) setEmployees(list);
     }).catch(error => {
       if (activeToken.current === savedToken) setMessage(error.message);
+    }).finally(() => {
+      if (activeToken.current === savedToken) setLoading(false);
     });
   }, []);
 
@@ -103,26 +147,50 @@ function App() {
     setToken(result.accessToken);
   }
 
-  function staffMessage(text) {
-    if (activeToken.current === token) setMessage(text);
+  async function saveEmployee(data) {
+    const selected = data.getAll("permissions");
+    const employee = editor.employee;
+    let created;
+
+    if (employee) {
+      await staffRequest(token, employeesPath + "/" + employee.id + "/permissions", {
+        method: "PUT", data: { permissions: selected }
+      });
+    } else {
+      created = await staffRequest(token, employeesPath, {
+        method: "POST",
+        data: { email: data.get("email"), login: data.get("login"), password: data.get("password"), permissions: selected }
+      });
+    }
+
+    if (activeToken.current !== token) return;
+    if (employee) {
+      const updatedPermissions = employee.permissions.includes("staff.manage")
+        ? [...selected, "staff.manage"] : selected;
+      setEmployees(list => list.map(item => item.id === employee.id
+        ? { ...item, permissions: updatedPermissions } : item));
+    } else {
+      setEmployees(list => [...list, created].sort((a, b) => a.email.localeCompare(b.email)));
+    }
+    setEditor(current => current === editor ? null : current);
+    setMessage(employee ? "Права сохранены. Для их применения сотруднику нужно войти снова." : "Сотрудник создан.");
   }
 
-  async function createEmployee(data, form) {
-    await staffRequest(token, employeesPath, {
-      method: "POST",
-      data: { email: data.get("email"), password: data.get("password"), permissions: data.getAll("permissions") }
-    });
-    form.reset();
-    const list = await staffRequest(token, employeesPath);
-    if (activeToken.current === token) setEmployees(list);
-    staffMessage("Сотрудник создан.");
-  }
 
-  async function savePermissions(employee, data) {
-    await staffRequest(token, employeesPath + "/" + employee.id + "/permissions", {
-      method: "PUT", data: { permissions: data.getAll("permissions") }
-    });
-    staffMessage("Права сохранены. Для их применения сотруднику нужно войти снова.");
+  async function changeStatus(employee) {
+    const disabled = !employee.disabled;
+    if (disabled && !window.confirm("Заблокировать вход для " + employee.email + "?")) return;
+
+    try {
+      await staffRequest(token, employeesPath + "/" + employee.id + "/status", {
+        method: "PUT", data: { disabled }
+      });
+      if (activeToken.current !== token) return;
+      setEmployees(list => list.map(item => item.id === employee.id ? { ...item, disabled } : item));
+      setMessage(disabled ? "Вход заблокирован." : "Вход восстановлен.");
+    } catch (error) {
+      if (activeToken.current === token) setMessage(error.message);
+    }
   }
 
   return <>
@@ -133,37 +201,42 @@ function App() {
         <section id="workspace">
           <div className="toolbar">
             <h1>Сотрудники</h1>
-            <button id="logout" type="button" onClick={() => logout()}>Выйти</button>
+            <div className="toolbar-actions">
+              <button type="button" disabled={loading} onClick={() => setEditor({})}>Добавить сотрудника</button>
+              <button className="secondary" id="logout" type="button" onClick={() => logout()}>Выйти</button>
+            </div>
           </div>
-          <div className="grid">
-            <section className="panel">
-              <h2>Права сотрудников</h2>
-              <div id="employees">
+          <div className="panel employee-list">
+            {loading && <p role="status">Загрузка сотрудников…</p>}
+            {!loading && employees.length === 0 && !message && <p>Список сотрудников пуст.</p>}
+            {employees.length > 0 && <table>
+              <thead><tr><th scope="col">Email</th><th scope="col">Логин</th><th scope="col">Права доступа</th><th scope="col">Статус</th><th scope="col">Действия</th></tr></thead>
+              <tbody>
                 {employees.map(employee => (
-                  <ActionForm key={employee.id} label="Сохранить права"
-                    onAction={data => savePermissions(employee, data)} onMessage={staffMessage}>
-                    <h3>{employee.email}{employee.permissions.includes("staff.manage") && " · отдел кадров"}</h3>
-                    <PermissionFields selected={employee.permissions} />
-                  </ActionForm>
+                  <tr key={employee.id}>
+                    <td>{employee.email}</td>
+                    <td>{employee.login || "—"}</td>
+                    <td>{employeePermissions(employee)}</td>
+                    <td>{employee.disabled ? 'Вход заблокирован' : 'Активен'}</td>
+                    <td><button className="secondary" type="button"
+                      aria-label={"Редактировать " + employee.email}
+                      onClick={() => setEditor({ employee })}>Редактировать</button>
+                      <button className="secondary" type="button" onClick={() => changeStatus(employee)}>
+                        {employee.disabled ? "Восстановить вход" : "Заблокировать вход"}
+                      </button>
+                    </td>
+                  </tr>
                 ))}
-              </div>
-            </section>
-            <section className="panel">
-              <h2>Новый сотрудник</h2>
-              <ActionForm id="create-form" label="Создать" onAction={createEmployee} onMessage={staffMessage}>
-                <label>Email <input name="email" type="email" maxLength={254} required /></label>
-                <label>Пароль <input name="password" type="password" autoComplete="new-password"
-                  minLength={8} maxLength={128} required /></label>
-                <div id="new-permissions"><PermissionFields /></div>
-              </ActionForm>
-            </section>
+              </tbody>
+            </table>}
           </div>
+          {editor && <EmployeeDialog employee={editor.employee} onSave={saveEmployee} onClose={() => setEditor(null)} />}
         </section>
       ) : (
         <section id="login" className="panel">
           <h1>Вход в кадровое АРМ</h1>
           <ActionForm id="login-form" label="Войти" onAction={login} onMessage={setMessage}>
-            <label>Логин или email <input name="email" autoComplete="username" required /></label>
+            <label>Логин или email <input name="login" autoComplete="username" required /></label>
             <label>Пароль <input name="password" type="password" autoComplete="current-password" required /></label>
           </ActionForm>
         </section>
