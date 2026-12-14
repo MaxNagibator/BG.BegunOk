@@ -7,9 +7,14 @@ var initialStock = builder.Configuration.GetSection("Stock").Get<Dictionary<stri
 if (initialStock.Values.Any(quantity => quantity < 0))
     throw new InvalidOperationException("Stock quantities must be non-negative.");
 
-builder.Services.AddSingleton<IInventoryRepository>(new InMemoryInventoryRepository(initialStock));
+var connectionString = builder.Configuration.GetConnectionString("Warehouse")
+    ?? throw new InvalidOperationException("ConnectionStrings:Warehouse is required.");
+builder.Services.AddSingleton(_ => Npgsql.NpgsqlDataSource.Create(connectionString));
+builder.Services.AddSingleton<PostgresInventoryRepository>(services =>
+    new(services.GetRequiredService<Npgsql.NpgsqlDataSource>(), initialStock));
+builder.Services.AddSingleton<IInventoryRepository>(services => services.GetRequiredService<PostgresInventoryRepository>());
 builder.Services.AddSingleton<Inventory>();
-builder.Services.AddHealthChecks();
+builder.Services.AddHealthChecks().AddCheck<WarehouseDatabaseHealthCheck>("warehouse-db");
 var tokens = new AccessTokens(builder.Configuration);
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
 {

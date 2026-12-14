@@ -22,26 +22,57 @@
     </section>
     <section id="workspace" hidden>
       <div class="toolbar"><h1>Склад</h1><div><button id="refresh" type="button">Обновить</button> <button id="logout" type="button">Выйти</button></div></div>
-      <div class="grid">
-        <section class="panel">
-          <h2>Остатки</h2>
-          <div class="scroll"><table><thead><tr><th>Товар</th><th>Доступно</th><th>В резерве</th><th>Списано</th></tr></thead><tbody id="balances"></tbody></table></div>
-        </section>
-        <section class="panel">
-          <h2>Приёмка</h2>
-          <form id="receipt-form">
-            <label>Товар <select name="productId" id="products" required></select></label>
-            <label>Количество <input name="quantity" type="number" min="1" max="2147483647" step="1" required></label>
-            <button>Оприходовать</button>
-          </form>
-        </section>
-      </div>
-      <section class="panel movements">
+      <nav class="tabs" aria-label="Разделы склада">
+        <button type="button" data-panel="stock-panel" aria-current="true">Остатки</button>
+        <button type="button" data-panel="products-panel">Товары</button>
+        <button type="button" data-panel="suppliers-panel">Поставщики</button>
+        <button type="button" data-panel="operations-panel">Операции</button>
+        <button type="button" data-panel="orders-panel">Резервы и списания</button>
+      </nav>
+      <section id="stock-panel" class="panel">
+        <div class="toolbar"><h2>Остатки</h2><button type="button" data-open="receipt">Приёмка</button></div>
+        <div class="scroll"><table><thead><tr><th>Товар</th><th>Доступно</th><th>В резерве</th><th>Списано</th></tr></thead><tbody id="balances"></tbody></table></div>
+      </section>
+      <section id="products-panel" class="panel" hidden>
+        <div class="toolbar"><h2>Товары</h2><button type="button" data-open="product">Новый товар</button></div>
+        <div class="scroll"><table><thead><tr><th>Артикул</th><th>Название</th><th>Действия</th></tr></thead><tbody id="product-list"></tbody></table></div>
+      </section>
+      <section id="suppliers-panel" class="panel" hidden>
+        <div class="toolbar"><h2>Поставщики</h2><button type="button" data-open="supplier">Новый поставщик</button></div>
+        <div class="scroll"><table><thead><tr><th>Поставщик</th><th>Контакт</th><th>Действия</th></tr></thead><tbody id="supplier-list"></tbody></table></div>
+      </section>
+      <section id="operations-panel" class="panel" hidden>
+        <div class="toolbar"><h2>Погрузка и разгрузка</h2><button type="button" data-open="supplier-movement">Новая операция</button></div>
+        <div class="scroll"><table><thead><tr><th>Дата</th><th>Операция</th><th>Поставщик</th><th>Товар</th><th>Количество</th></tr></thead><tbody id="supplier-movements"></tbody></table></div>
+      </section>
+      <section id="orders-panel" class="panel" hidden>
         <h2>Резервы и списания</h2>
         <p id="empty">Операций пока нет.</p>
         <div class="scroll" id="movements-table" hidden><table><thead><tr><th>Заказ</th><th>Товары</th><th>Статус</th><th>Резерв до</th></tr></thead><tbody id="movements"></tbody></table></div>
       </section>
     </section>
+    <dialog id="product-dialog" aria-labelledby="product-title"><h2 id="product-title">Товар</h2><form id="product-form">
+            <label>Артикул <input name="id" maxlength="80" required></label>
+            <label>Название <input name="name" maxlength="160" required></label>
+            <p class="form-error" role="alert" hidden></p><div class="actions"><button type="button" class="secondary" data-close>Отмена</button><button type="submit">Сохранить</button></div>
+          </form></dialog>
+    <dialog id="supplier-dialog" aria-labelledby="supplier-title"><h2 id="supplier-title">Поставщик</h2><form id="supplier-form">
+            <label>Название <input name="name" maxlength="160" required></label>
+            <label>Контакт <input name="contact" maxlength="200"></label>
+            <p class="form-error" role="alert" hidden></p><div class="actions"><button type="button" class="secondary" data-close>Отмена</button><button type="submit">Сохранить</button></div>
+          </form></dialog>
+    <dialog id="receipt-dialog" aria-labelledby="receipt-title"><h2 id="receipt-title">Приёмка</h2><form id="receipt-form">
+            <label>Товар <select name="productId" id="products" required></select></label>
+            <label>Количество <input name="quantity" type="number" min="1" max="2147483647" step="1" required></label>
+            <p class="form-error" role="alert" hidden></p><div class="actions"><button type="button" class="secondary" data-close>Отмена</button><button type="submit">Сохранить</button></div>
+          </form></dialog>
+    <dialog id="supplier-movement-dialog" aria-labelledby="supplier-movement-title"><h2 id="supplier-movement-title">Погрузка и разгрузка</h2><form id="supplier-movement-form">
+          <label>Операция <select name="direction"><option value="inbound">Разгрузка на склад</option><option value="outbound">Погрузка со склада</option></select></label>
+          <label>Поставщик <select name="supplierId" id="suppliers" required></select></label>
+          <label>Товар <select name="productId" id="movement-products" required></select></label>
+          <label>Количество <input name="quantity" type="number" min="1" max="2147483647" step="1" required></label>
+          <p class="form-error" role="alert" hidden></p><div class="actions"><button type="button" class="secondary" data-close>Отмена</button><button type="submit">Сохранить</button></div>
+        </form></dialog>
   </main>
 </body>
 </html>

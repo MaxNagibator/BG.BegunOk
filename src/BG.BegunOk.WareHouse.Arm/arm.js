@@ -1,6 +1,5 @@
 const byId = id => document.getElementById(id)
 const login = byId('login-form')
-const receipt = byId('receipt-form')
 const message = byId('message')
 const sessionKey = 'begunok.warehouse.accessToken'
 let token = sessionStorage.getItem(sessionKey)
@@ -14,6 +13,7 @@ function notify(text, error = false) {
 function showLogin() {
   token = null
   sessionStorage.removeItem(sessionKey)
+  document.querySelector('dialog[open]')?.close()
   byId('workspace').hidden = true
   byId('login').hidden = false
 }
@@ -53,14 +53,63 @@ function row(values) {
   return tr
 }
 
+function editableRow(values, action) {
+  const tr = row(values)
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = 'secondary'
+  button.textContent = 'Редактировать'
+  button.addEventListener('click', action)
+  tr.insertCell().append(button)
+  return tr
+}
+
+function openEditor(kind, values = {}, title) {
+  const dialog = byId(kind + '-dialog')
+  const form = byId(kind + '-form')
+  form.reset()
+  form.dataset.recordId = values.id || ''
+  const error = form.querySelector('.form-error')
+  error.hidden = true
+  for (const [field, value] of Object.entries(values)) {
+    const input = form.elements.namedItem(field)
+    if (input) input.value = value || ''
+  }
+  if (kind === 'product') form.elements.id.readOnly = Boolean(values.id)
+  if (title) byId(kind + '-title').textContent = title
+  dialog.showModal()
+}
+
+function setOptions(id, options) {
+  const select = byId(id)
+  const selected = select.value
+  select.replaceChildren(...options.map(([value, label]) => new Option(label, value)))
+  if (options.some(([value]) => value === selected)) select.value = selected
+}
+
 async function refresh() {
-  const { balances, movements } = await api('warehouse/stock')
+  const { balances, movements, products, suppliers, supplierMovements } = await api('warehouse/stock')
+  const productLabel = id => Object.hasOwn(products, id) ? products[id] + ' (' + id + ')' : id
   byId('balances').replaceChildren(...balances.map(item =>
-    row([item.productId, item.available, item.reserved, item.writtenOff])))
-  const products = byId('products')
-  const selected = products.value
-  products.replaceChildren(...balances.map(item => new Option(item.productId, item.productId)))
-  if (balances.some(item => item.productId === selected)) products.value = selected
+    row([productLabel(item.productId), item.available, item.reserved, item.writtenOff])))
+  const productOptions = balances.map(item => [item.productId, productLabel(item.productId)])
+  setOptions('products', productOptions)
+  setOptions('movement-products', productOptions)
+  setOptions('suppliers', suppliers.map(supplier => [supplier.id, supplier.name]))
+  byId('product-list').replaceChildren(...balances.map(({ productId: id }) => {
+    const name = Object.hasOwn(products, id) ? products[id] : ''
+    return editableRow([id, name || '—'], () => openEditor('product', { id, name }, 'Редактировать товар'))
+  }))
+  byId('supplier-list').replaceChildren(...suppliers.map(supplier =>
+    editableRow([supplier.name, supplier.contact || '—'], () => openEditor('supplier', supplier, 'Редактировать поставщика'))))
+  const supplierNames = new Map(suppliers.map(supplier => [supplier.id, supplier.name]))
+  byId('supplier-movements').replaceChildren(...supplierMovements.map(item => row([
+    new Date(item.at).toLocaleString('ru-RU'),
+    item.inbound ? 'Разгрузка' : 'Погрузка',
+    supplierNames.get(item.supplierId),
+    productLabel(item.productId),
+    item.quantity,
+  ])))
   byId('movements').replaceChildren(...movements.map(item => row([
     item.requestId,
     Object.entries(item.items).map(([id, quantity]) => id + ' × ' + quantity).join(', '),
@@ -98,18 +147,70 @@ login.addEventListener('submit', event => {
   })
 })
 
-receipt.addEventListener('submit', event => {
-  event.preventDefault()
-  run(receipt.querySelector('button'), async () => {
-    const form = new FormData(receipt)
-    await api('warehouse/receipts', {
-      productId: form.get('productId'), quantity: Number(form.get('quantity')),
-    })
-    receipt.elements.quantity.value = ''
-    await refresh()
-    notify('Товар оприходован.')
+const menu = document.querySelectorAll('[data-panel]')
+for (const tab of menu) {
+  tab.addEventListener('click', () => {
+    for (const item of menu) {
+      const active = item === tab
+      if (active) item.setAttribute('aria-current', 'true')
+      else item.removeAttribute('aria-current')
+      byId(item.dataset.panel).hidden = !active
+    }
   })
-})
+}
+
+const newTitles = { product: 'Новый товар', supplier: 'Новый поставщик' }
+for (const button of document.querySelectorAll('[data-open]')) {
+  const kind = button.dataset.open
+  button.addEventListener('click', () => openEditor(kind, {}, newTitles[kind]))
+}
+
+for (const [kind, path, success] of [
+  ['product', 'products', 'Карточка товара сохранена.'],
+  ['supplier', 'suppliers', 'Карточка поставщика сохранена.'],
+  ['supplier-movement', 'supplier-movements', 'Операция проведена.'],
+  ['receipt', 'receipts', 'Товар оприходован.'],
+]) {
+  const form = byId(kind + '-form')
+  const dialog = byId(kind + '-dialog')
+  const submit = form.querySelector('[type=submit]')
+  const cancel = form.querySelector('[data-close]')
+  const errorMessage = form.querySelector('.form-error')
+  cancel.addEventListener('click', () => dialog.close())
+  dialog.addEventListener('cancel', event => {
+    if (submit.disabled) event.preventDefault()
+  })
+  form.addEventListener('submit', async event => {
+    event.preventDefault()
+    if (submit.disabled) return
+
+    const fields = Object.fromEntries(new FormData(form))
+    if (form.elements.quantity) fields.quantity = Number(fields.quantity)
+    if (kind === 'product') fields.edit = Boolean(form.dataset.recordId)
+    if (kind === 'supplier' && form.dataset.recordId) fields.id = form.dataset.recordId
+
+    submit.disabled = true
+    cancel.disabled = true
+    errorMessage.hidden = true
+    notify('')
+    try {
+      await api('warehouse/' + path, fields)
+      dialog.close()
+      await refresh()
+      notify(success)
+    } catch (error) {
+      if (dialog.open) {
+        errorMessage.textContent = error.message
+        errorMessage.hidden = false
+      } else {
+        notify(error.message, true)
+      }
+    } finally {
+      submit.disabled = false
+      cancel.disabled = false
+    }
+  })
+}
 
 byId('refresh').addEventListener('click', event => run(event.currentTarget, refresh))
 byId('logout').addEventListener('click', () => { showLogin(); notify('') })
