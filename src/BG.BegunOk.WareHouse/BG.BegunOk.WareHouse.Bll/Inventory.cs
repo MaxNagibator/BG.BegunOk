@@ -111,20 +111,6 @@ public sealed class Inventory(IInventoryRepository repository)
         });
     }
 
-    public bool Receive(string productId, int quantity)
-    {
-        return repository.WithInventory((available, allocations, records) =>
-        {
-            ReleaseExpired(available, allocations, DateTimeOffset.UtcNow);
-            if (!available.TryGetValue(productId, out var current) ||
-                (long)current + Reserved(allocations, productId) + quantity > int.MaxValue)
-                return false;
-
-            available[productId] = current + quantity;
-            return true;
-        });
-    }
-
     private static long Reserved(
         Dictionary<(Guid Customer, Guid Request), Allocation> allocations, string productId) => allocations.Values.Where(allocation => allocation.ExpiresAt is not null)
         .Sum(allocation => (long)allocation.Items.GetValueOrDefault(productId));

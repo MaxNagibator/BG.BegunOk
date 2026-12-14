@@ -21,7 +21,7 @@
       </form>
     </section>
     <section id="workspace" hidden>
-      <div class="toolbar"><h1>Склад</h1><div><button id="refresh" type="button">Обновить</button> <button id="logout" type="button">Выйти</button></div></div>
+      <div class="toolbar"><h1>Склад</h1><div class="toolbar-actions"><span id="signed-in" hidden>Вы вошли как <strong></strong></span><button id="refresh" type="button">Обновить</button> <button id="logout" type="button">Выйти</button></div></div>
       <nav class="tabs" aria-label="Разделы склада">
         <button type="button" data-panel="stock-panel" aria-current="true">Остатки</button>
         <button type="button" data-panel="products-panel">Товары</button>
@@ -30,7 +30,7 @@
         <button type="button" data-panel="orders-panel">Резервы и списания</button>
       </nav>
       <section id="stock-panel" class="panel">
-        <div class="toolbar"><h2>Остатки</h2><button type="button" data-open="receipt">Приёмка</button></div>
+        <h2>Остатки</h2>
         <div class="scroll"><table><thead><tr><th>Товар</th><th>Доступно</th><th>В резерве</th><th>Списано</th></tr></thead><tbody id="balances"></tbody></table></div>
       </section>
       <section id="products-panel" class="panel" hidden>
@@ -59,11 +59,6 @@
     <dialog id="supplier-dialog" aria-labelledby="supplier-title"><h2 id="supplier-title">Поставщик</h2><form id="supplier-form">
             <label>Название <input name="name" maxlength="160" required></label>
             <label>Контакт <input name="contact" maxlength="200"></label>
-            <p class="form-error" role="alert" hidden></p><div class="actions"><button type="button" class="secondary" data-close>Отмена</button><button type="submit">Сохранить</button></div>
-          </form></dialog>
-    <dialog id="receipt-dialog" aria-labelledby="receipt-title"><h2 id="receipt-title">Приёмка</h2><form id="receipt-form">
-            <label>Товар <select name="productId" id="products" required></select></label>
-            <label>Количество <input name="quantity" type="number" min="1" max="2147483647" step="1" required></label>
             <p class="form-error" role="alert" hidden></p><div class="actions"><button type="button" class="secondary" data-close>Отмена</button><button type="submit">Сохранить</button></div>
           </form></dialog>
     <dialog id="supplier-movement-dialog" aria-labelledby="supplier-movement-title"><h2 id="supplier-movement-title">Погрузка и разгрузка</h2><form id="supplier-movement-form">

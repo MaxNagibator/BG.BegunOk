@@ -10,7 +10,9 @@ main { padding-block: 24px; }
 .panel { background: white; border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
 #login { max-width: 430px; margin-inline: auto; }
 h1, h2 { margin: 0 0 12px; }
-.toolbar { margin-bottom: 12px; }
+.toolbar { margin-bottom: 12px; flex-wrap: wrap; }
+.toolbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+#signed-in { overflow-wrap: anywhere; }
 form, label { display: grid; gap: 8px; }
 form { gap: 12px; }
 button, input, select { font: inherit; border-radius: 9px; padding: 8px 12px; }

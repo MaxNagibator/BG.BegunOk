@@ -47,19 +47,9 @@ internal static class WarehouseEndpoints
                 ? Results.NoContent()
                 : Results.Conflict(new { message = "Проверьте товар, поставщика и доступный остаток." });
         });
-        group.MapPost("/receipts", (Receipt request, Inventory inventory) =>
-        {
-            if (string.IsNullOrWhiteSpace(request.ProductId) || request.Quantity <= 0)
-                return Results.BadRequest(new { message = "Укажите товар и положительное количество." });
-
-            return inventory.Receive(request.ProductId, request.Quantity)
-                ? Results.NoContent()
-                : Results.Conflict(new { message = "Товар не найден или превышен лимит остатка." });
-        });
     }
 
     private sealed record ProductCard(string? Id, string? Name, bool Edit = false);
     private sealed record SupplierCard(string? Name, string? Contact, Guid? Id = null);
     private sealed record SupplierOperation(Guid SupplierId, string? ProductId, int Quantity, string? Direction);
-    private sealed record Receipt(string? ProductId, int Quantity);
 }

@@ -13,9 +13,26 @@ function notify(text, error = false) {
 function showLogin() {
   token = null
   sessionStorage.removeItem(sessionKey)
+  showIdentity(null)
   document.querySelector('dialog[open]')?.close()
   byId('workspace').hidden = true
   byId('login').hidden = false
+}
+
+function showIdentity(account) {
+  const identity = byId('signed-in')
+  identity.hidden = !account
+  identity.querySelector('strong').textContent = account?.login || account?.email || ''
+}
+
+async function restoreIdentity() {
+  const savedToken = token
+  try {
+    const account = await api('auth/me')
+    if (token === savedToken) showIdentity(account)
+  } catch (error) {
+    if (token === savedToken || !token) notify(error.message, true)
+  }
 }
 
 function showWorkspace() {
@@ -93,7 +110,6 @@ async function refresh() {
   byId('balances').replaceChildren(...balances.map(item =>
     row([productLabel(item.productId), item.available, item.reserved, item.writtenOff])))
   const productOptions = balances.map(item => [item.productId, productLabel(item.productId)])
-  setOptions('products', productOptions)
   setOptions('movement-products', productOptions)
   setOptions('suppliers', suppliers.map(supplier => [supplier.id, supplier.name]))
   byId('product-list').replaceChildren(...balances.map(({ productId: id }) => {
@@ -137,6 +153,7 @@ login.addEventListener('submit', event => {
       token = session.accessToken
       await refresh()
       sessionStorage.setItem(sessionKey, token)
+      showIdentity(session)
       showWorkspace()
     } catch (error) {
       showLogin()
@@ -169,7 +186,6 @@ for (const [kind, path, success] of [
   ['product', 'products', 'Карточка товара сохранена.'],
   ['supplier', 'suppliers', 'Карточка поставщика сохранена.'],
   ['supplier-movement', 'supplier-movements', 'Операция проведена.'],
-  ['receipt', 'receipts', 'Товар оприходован.'],
 ]) {
   const form = byId(kind + '-form')
   const dialog = byId(kind + '-dialog')
@@ -218,4 +234,5 @@ byId('logout').addEventListener('click', () => { showLogin(); notify('') })
 if (token) {
   showWorkspace()
   run(byId('refresh'), refresh)
+  restoreIdentity()
 }
