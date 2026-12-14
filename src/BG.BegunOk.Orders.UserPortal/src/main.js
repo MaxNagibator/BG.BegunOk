@@ -88,7 +88,7 @@ createApp({
         password.value = ''
         page.value = 'catalog'
         if (session.value.accountType === 'customer')
-          savedAddresses.value = await api('auth/addresses')
+          savedAddresses.value = await api('customers/addresses')
       })
     }
 
@@ -120,12 +120,12 @@ createApp({
       profileSaved.value = false
       error.value = ''
       page.value = 'profile'
-      return run(async () => { savedAddresses.value = await api('auth/addresses') })
+      return run(async () => { savedAddresses.value = await api('customers/addresses') })
     }
 
     function addAddress() {
       return run(async () => {
-        const { address: saved } = await api('auth/addresses', { address: newAddress.value })
+        const { address: saved } = await api('customers/addresses', { address: newAddress.value })
         if (!savedAddresses.value.includes(saved)) savedAddresses.value.push(saved)
         newAddress.value = ''
       })
@@ -133,7 +133,7 @@ createApp({
 
     function removeAddress(saved) {
       return run(async () => {
-        await api('auth/addresses?' + new URLSearchParams({ address: saved }), undefined, 'DELETE')
+        await api('customers/addresses?' + new URLSearchParams({ address: saved }), undefined, 'DELETE')
         savedAddresses.value = savedAddresses.value.filter(item => item !== saved)
       })
     }

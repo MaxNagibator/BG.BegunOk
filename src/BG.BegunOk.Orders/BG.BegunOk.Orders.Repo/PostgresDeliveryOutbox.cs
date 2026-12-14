@@ -12,7 +12,7 @@ public sealed class PostgresDeliveryOutbox(NpgsqlDataSource dataSource)
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
         await using var select = new NpgsqlCommand("""
-            select payload from orders.delivery_outbox
+            select payload from public.delivery_outbox
             where next_attempt_at <= now()
             order by next_attempt_at, customer_id, order_id
             limit 1 for update skip locked
@@ -24,9 +24,9 @@ public sealed class PostgresDeliveryOutbox(NpgsqlDataSource dataSource)
         var delivered = await deliver(order, cancellationToken);
 
         await using var finish = new NpgsqlCommand(delivered
-            ? "delete from orders.delivery_outbox where customer_id = $1 and order_id = $2"
+            ? "delete from public.delivery_outbox where customer_id = $1 and order_id = $2"
             : """
-              update orders.delivery_outbox set next_attempt_at = now() + interval '30 seconds'
+              update public.delivery_outbox set next_attempt_at = now() + interval '30 seconds'
               where customer_id = $1 and order_id = $2
               """, connection, transaction);
         finish.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = order.CustomerId });

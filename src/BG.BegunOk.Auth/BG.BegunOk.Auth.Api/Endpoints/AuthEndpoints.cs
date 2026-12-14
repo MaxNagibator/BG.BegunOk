@@ -25,12 +25,12 @@ internal static class AuthEndpoints
             : Results.BadRequest(new { message = "Укажите email и пароль длиной от 8 до 128 символов." });
     }
 
-    private static async Task<IResult> LoginAsync(Credentials request, AccountService accounts, AccessTokens tokens,
+    private static async Task<IResult> LoginAsync(LoginCredentials request, AccountService accounts, AccessTokens tokens,
         CancellationToken cancellationToken)
     {
-        var account = await accounts.AuthenticateAsync(request.Email, request.Password, cancellationToken);
+        var account = await accounts.AuthenticateAsync(request.Login ?? request.Email, request.Password, cancellationToken);
         return account is null
-            ? Results.Json(new { message = "Неверный email или пароль." }, statusCode: 401)
+            ? Results.Json(new { message = "Неверный логин, email или пароль." }, statusCode: 401)
             : SignedIn(account, tokens);
     }
 
@@ -43,6 +43,8 @@ internal static class AuthEndpoints
             account.Email, account.AccountType, account.Permissions, account.FullName
         });
     }
+
+    private sealed record LoginCredentials(string? Login, string? Email, string? Password);
 
     private sealed record Credentials(string? Email, string? Password);
 

@@ -8,7 +8,7 @@ internal sealed class Deliveries(NpgsqlDataSource dataSource) : IHealthCheck
         CancellationToken cancellationToken)
     {
         await using var command = dataSource.CreateCommand("""
-            insert into logistic.deliveries (customer_id, order_id, payload)
+            insert into public.deliveries (customer_id, order_id, payload)
             values ($1, $2, $3::jsonb) on conflict do nothing
             """);
         AddKey(command, customerId, orderId);
@@ -20,8 +20,8 @@ internal sealed class Deliveries(NpgsqlDataSource dataSource) : IHealthCheck
         CancellationToken cancellationToken)
     {
         await using var command = dataSource.CreateCommand(customerId.HasValue && orderId.HasValue
-            ? "select customer_id, order_id, payload, received_at from logistic.deliveries where customer_id = $1 and order_id = $2"
-            : "select customer_id, order_id, payload, received_at from logistic.deliveries order by received_at desc");
+            ? "select customer_id, order_id, payload, received_at from public.deliveries where customer_id = $1 and order_id = $2"
+            : "select customer_id, order_id, payload, received_at from public.deliveries order by received_at desc");
         if (customerId is { } customer && orderId is { } order)
             AddKey(command, customer, order);
 
@@ -37,7 +37,7 @@ internal sealed class Deliveries(NpgsqlDataSource dataSource) : IHealthCheck
     public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context,
         CancellationToken cancellationToken)
     {
-        await using var command = dataSource.CreateCommand("select 1 from logistic.deliveries where false");
+        await using var command = dataSource.CreateCommand("select 1 from public.deliveries where false");
         await command.ExecuteNonQueryAsync(cancellationToken);
         return HealthCheckResult.Healthy();
     }

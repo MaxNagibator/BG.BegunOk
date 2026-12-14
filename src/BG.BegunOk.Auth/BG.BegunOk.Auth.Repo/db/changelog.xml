@@ -7,4 +7,6 @@
     <include file="migrations/20261211_2210_add_staff_permission.sql" relativeToChangelogFile="true"/>
     <include file="migrations/20261211_2230_add_delivery_addresses.sql" relativeToChangelogFile="true" />
     <include file="migrations/20261211_2240_disable_cascade_delete.sql" relativeToChangelogFile="true" />
+    <include file="migrations/20261214_1200_add_employee_login.sql" relativeToChangelogFile="true" />
+    <include file="migrations/20261214_2225_add_disabled_account.sql" relativeToChangelogFile="true" />
 </databaseChangeLog>

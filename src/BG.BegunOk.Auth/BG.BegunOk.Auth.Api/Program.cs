@@ -16,6 +16,7 @@ builder.Services.AddSingleton<PostgresAccountRepository>();
 builder.Services.AddSingleton<IAccountRepository>(services => services.GetRequiredService<PostgresAccountRepository>());
 builder.Services.AddSingleton<IPasswordHashes, PasswordHashes>();
 builder.Services.AddSingleton<AccountService>();
+builder.Services.AddHttpClient<EmployeeMail>(client => client.Timeout = TimeSpan.FromSeconds(3));
 builder.Services.AddSingleton<AccessTokens>();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
 builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
@@ -48,7 +49,6 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapHealthChecks("/healthz");
 app.MapAuthEndpoints();
-app.MapAddressEndpoints();
 app.MapStaffEndpoints();
 await app.RunAsync(app.Configuration["urls"] ?? "http://127.0.0.1:5101");
 return 0;
