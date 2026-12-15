@@ -7,3 +7,4 @@ dotnet-install.ps1
 .vs/
 .env
 /.local-mail/
+*.solutioniconswitcher.user

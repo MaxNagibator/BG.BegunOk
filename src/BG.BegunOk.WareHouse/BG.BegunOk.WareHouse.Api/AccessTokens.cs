@@ -1,4 +1,4 @@
-using Microsoft.IdentityModel.Tokens;
+﻿using Microsoft.IdentityModel.Tokens;
 
 internal sealed class AccessTokens(IConfiguration configuration)
 {
@@ -6,16 +6,22 @@ internal sealed class AccessTokens(IConfiguration configuration)
     private const string Audience = "BG.BegunOk.Orders.Api";
     private readonly SymmetricSecurityKey key = ReadKey(configuration);
 
-    public TokenValidationParameters Validation => new()
+    public TokenValidationParameters Validation
     {
-        ValidIssuer = Issuer,
-        ValidAudience = Audience,
-        IssuerSigningKey = key,
-        ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
-        ValidateIssuerSigningKey = true,
-        ValidateLifetime = true,
-        ClockSkew = TimeSpan.FromSeconds(15)
-    };
+        get
+        {
+            return new TokenValidationParameters
+            {
+                ValidIssuer = Issuer,
+                ValidAudience = Audience,
+                IssuerSigningKey = key,
+                ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
+                ValidateIssuerSigningKey = true,
+                ValidateLifetime = true,
+                ClockSkew = TimeSpan.FromSeconds(15)
+            };
+        }
+    }
 
     private static SymmetricSecurityKey ReadKey(IConfiguration configuration)
     {

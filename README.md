@@ -37,7 +37,7 @@ docker compose down
 | `BG.BegunOk.Auth.Api` | Группы маршрутов Minimal API, JWT, проверка состояния и команда создания сотрудника |
 | `BG.BegunOk.Customers.Api` | Сохранённые адреса доставки клиентов | `127.0.0.1:5105` |
 
-Все проекты входят в решение `BG.BegunOk.slnx`.
+У каждого блока своё решение `.slnx` в соответствующей папке в `src/`. Например, решение склада находится в `src/BG.BegunOk.WareHouse/BG.BegunOk.WareHouse.slnx`.
 
 ## Запуск без Compose
 

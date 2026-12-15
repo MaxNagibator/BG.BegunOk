@@ -1,44 +1,78 @@
+﻿using BG.BegunOk.WareHouse.Api;
+using BG.BegunOk.WareHouse.Api.Controllers;
 using BG.BegunOk.WareHouse.Bll;
 using BG.BegunOk.WareHouse.Repo;
+using BG.BegunOk.WareHouse.Repo.Repositories;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 
 var builder = WebApplication.CreateBuilder(args);
 var initialStock = builder.Configuration.GetSection("Stock").Get<Dictionary<string, int>>() ?? [];
-if (initialStock.Values.Any(quantity => quantity < 0))
-    throw new InvalidOperationException("Stock quantities must be non-negative.");
+foreach (var quantity in initialStock.Values)
+{
+    if (quantity < 0)
+        throw new InvalidOperationException("Stock quantities must be non-negative.");
+}
 
 var connectionString = builder.Configuration.GetConnectionString("Warehouse")
     ?? throw new InvalidOperationException("ConnectionStrings:Warehouse is required.");
-builder.Services.AddSingleton(_ => Npgsql.NpgsqlDataSource.Create(connectionString));
-builder.Services.AddSingleton<PostgresInventoryRepository>(services =>
-    new(services.GetRequiredService<Npgsql.NpgsqlDataSource>(), initialStock));
-builder.Services.AddSingleton<IInventoryRepository>(services => services.GetRequiredService<PostgresInventoryRepository>());
-builder.Services.AddSingleton<Inventory>();
+builder.Services.AddSingleton(CreateDataSource);
+builder.Services.AddSingleton(CreateUnitOfWorkFactory);
+builder.Services.AddSingleton(CreateProductReader);
+builder.Services.AddSingleton<PostgresSupplierReader>();
+builder.Services.AddSingleton<PostgresSupplierMovementReader>();
+builder.Services.AddSingleton<PostgresAllocationReader>();
+builder.Services.AddSingleton<ProductService>();
+builder.Services.AddSingleton<SupplierService>();
+builder.Services.AddSingleton<SupplierMovementService>();
+builder.Services.AddSingleton<AllocationService>();
+builder.Services.AddSingleton<InventoryService>();
 builder.Services.AddHealthChecks().AddCheck<WarehouseDatabaseHealthCheck>("warehouse-db");
 var tokens = new AccessTokens(builder.Configuration);
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(ConfigureJwt);
+builder.Services.AddAuthorization(ConfigureAuthorization);
+
+void ConfigureJwt(JwtBearerOptions options)
 {
     options.MapInboundClaims = false;
     options.TokenValidationParameters = tokens.Validation;
-});
-builder.Services.AddAuthorization(options => options.AddPolicy("warehouse.manage",
-    policy => policy.RequireAuthenticatedUser().RequireClaim("account_type", "employee")
-        .RequireClaim("permission", "warehouse.manage")));
+}
+
+static void ConfigureAuthorization(Microsoft.AspNetCore.Authorization.AuthorizationOptions options)
+{
+    var policy = new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser().RequireClaim("account_type", "employee")
+        .RequireClaim("permission", "warehouse.manage").Build();
+    options.AddPolicy("warehouse.manage", policy);
+}
 var app = builder.Build();
+app.UseExceptionHandler(new ExceptionHandlerOptions
+{
+    ExceptionHandler = BusinessExceptionHandler.OnExceptionHandler,
+    AllowStatusCode404Response = true
+});
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapHealthChecks("/healthz");
-app.MapWarehouseEndpoints();
-app.MapPut("/stock/{customerId:guid}/{requestId:guid}", (
-    Guid customerId, Guid requestId, StockRequest request, Inventory inventory) =>
-{
-    if (customerId == Guid.Empty || requestId == Guid.Empty || request.Items is not { Count: > 0 } ||
-        request.Items.Any(line => string.IsNullOrWhiteSpace(line.Key) || line.Value <= 0))
-        return Results.BadRequest();
-
-    return inventory.Allocate((customerId, requestId), request.Items, request.Checkout)
-        ? Results.NoContent() : Results.Conflict();
-});
+var warehouse = app.MapGroup("/api/warehouse").RequireAuthorization("warehouse.manage");
+InventoryController.MapRoutes(warehouse);
+ProductsController.MapRoutes(warehouse);
+SuppliersController.MapRoutes(warehouse);
+SupplierMovementsController.MapRoutes(warehouse);
+AllocationsController.MapReadRoutes(warehouse);
+AllocationsController.MapRoutes(app);
 app.Run(app.Configuration["urls"] ?? "http://127.0.0.1:5103");
 
-internal sealed record StockRequest(Dictionary<string, int>? Items, bool Checkout);
+Npgsql.NpgsqlDataSource CreateDataSource(IServiceProvider services)
+{
+    return Npgsql.NpgsqlDataSource.Create(connectionString);
+}
+
+UnitOfWorkFactory CreateUnitOfWorkFactory(IServiceProvider services)
+{
+    return new UnitOfWorkFactory(services.GetRequiredService<Npgsql.NpgsqlDataSource>(), initialStock);
+}
+
+PostgresProductReader CreateProductReader(IServiceProvider services)
+{
+    return new PostgresProductReader(services.GetRequiredService<Npgsql.NpgsqlDataSource>(), initialStock);
+}

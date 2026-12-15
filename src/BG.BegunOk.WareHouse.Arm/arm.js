@@ -40,13 +40,13 @@ function showWorkspace() {
   byId('workspace').hidden = false
 }
 
-async function api(path, body) {
+async function api(path, body, method = body ? 'POST' : 'GET') {
   const requestToken = token
   const headers = {}
   if (requestToken) headers.Authorization = 'Bearer ' + requestToken
   if (body) headers['Content-Type'] = 'application/json'
   const response = await fetch('/api/' + path, {
-    method: body ? 'POST' : 'GET', headers, body: body && JSON.stringify(body), cache: 'no-store',
+    method, headers, body: body && JSON.stringify(body), cache: 'no-store',
   })
   if (response.status === 401 && requestToken && requestToken === token) {
     showLogin()
@@ -92,7 +92,7 @@ function openEditor(kind, values = {}, title) {
     const input = form.elements.namedItem(field)
     if (input) input.value = value || ''
   }
-  if (kind === 'product') form.elements.id.readOnly = Boolean(values.id)
+  if (kind === 'product') form.elements.article.readOnly = Boolean(values.id)
   if (title) byId(kind + '-title').textContent = title
   dialog.showModal()
 }
@@ -104,18 +104,39 @@ function setOptions(id, options) {
   if (options.some(([value]) => value === selected)) select.value = selected
 }
 
+function productRow({ id, article, name }) {
+  const tr = editableRow([article, name || '—'], () => openEditor('product', { id, article, name }, 'Редактировать товар'))
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = 'secondary'
+  button.textContent = 'Удалить'
+  button.addEventListener('click', () => {
+    if (!window.confirm('Удалить товар «' + (name || article) + '»?')) return
+    run(button, async () => {
+      await api('warehouse/products/' + id, undefined, 'DELETE')
+      await refresh()
+      notify('Товар удалён.')
+    })
+  })
+  tr.lastElementChild.append(' ', button)
+  return tr
+}
+
 async function refresh() {
-  const { balances, movements, products, suppliers, supplierMovements } = await api('warehouse/stock')
+  const [{ balances, products }, productCards, suppliers, supplierMovements, movements] = await Promise.all([
+    api('warehouse/stock'),
+    api('warehouse/products'),
+    api('warehouse/suppliers'),
+    api('warehouse/supplier-movements'),
+    api('warehouse/allocations'),
+  ])
   const productLabel = id => Object.hasOwn(products, id) ? products[id] + ' (' + id + ')' : id
   byId('balances').replaceChildren(...balances.map(item =>
     row([productLabel(item.productId), item.available, item.reserved, item.writtenOff])))
-  const productOptions = balances.map(item => [item.productId, productLabel(item.productId)])
+  const productOptions = productCards.map(({ article }) => [article, productLabel(article)])
   setOptions('movement-products', productOptions)
   setOptions('suppliers', suppliers.map(supplier => [supplier.id, supplier.name]))
-  byId('product-list').replaceChildren(...balances.map(({ productId: id }) => {
-    const name = Object.hasOwn(products, id) ? products[id] : ''
-    return editableRow([id, name || '—'], () => openEditor('product', { id, name }, 'Редактировать товар'))
-  }))
+  byId('product-list').replaceChildren(...productCards.map(productRow))
   byId('supplier-list').replaceChildren(...suppliers.map(supplier =>
     editableRow([supplier.name, supplier.contact || '—'], () => openEditor('supplier', supplier, 'Редактировать поставщика'))))
   const supplierNames = new Map(suppliers.map(supplier => [supplier.id, supplier.name]))
@@ -202,7 +223,11 @@ for (const [kind, path, success] of [
 
     const fields = Object.fromEntries(new FormData(form))
     if (form.elements.quantity) fields.quantity = Number(fields.quantity)
-    if (kind === 'product') fields.edit = Boolean(form.dataset.recordId)
+    const method = kind === 'product' && form.dataset.recordId ? 'PUT' : 'POST'
+    if (kind === 'product' && method === 'PUT') {
+      fields.id = form.dataset.recordId
+      delete fields.article
+    }
     if (kind === 'supplier' && form.dataset.recordId) fields.id = form.dataset.recordId
 
     submit.disabled = true
@@ -210,7 +235,7 @@ for (const [kind, path, success] of [
     errorMessage.hidden = true
     notify('')
     try {
-      await api('warehouse/' + path, fields)
+      await api('warehouse/' + path, fields, method)
       dialog.close()
       await refresh()
       notify(success)

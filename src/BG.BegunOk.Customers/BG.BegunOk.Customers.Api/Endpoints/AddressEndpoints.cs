@@ -1,5 +1,5 @@
-using System.Security.Claims;
-using BG.BegunOk.Customers.Api;
+﻿using System.Security.Claims;
+using BG.BegunOk.Customers.Bll;
 
 namespace BG.BegunOk.Customers.Api.Endpoints;
 
@@ -13,7 +13,7 @@ internal static class AddressEndpoints
         group.MapDelete("", RemoveAsync);
     }
 
-    private static async Task<IResult> ListAsync(ClaimsPrincipal user, AddressRepository addresses,
+    private static async Task<IResult> ListAsync(ClaimsPrincipal user, AddressService addresses,
         CancellationToken cancellationToken)
     {
         if (!TryCustomerId(user, out var id))
@@ -22,19 +22,18 @@ internal static class AddressEndpoints
     }
 
     private static async Task<IResult> AddAsync(AddressRequest request, ClaimsPrincipal user,
-        AddressRepository addresses, CancellationToken cancellationToken)
+        AddressService addresses, CancellationToken cancellationToken)
     {
         if (!TryCustomerId(user, out var id))
             return Results.Forbid();
-        var address = request.Address?.Trim();
-        if (address is not { Length: >= 5 and <= 240 } || address.Any(char.IsControl))
+        var address = await addresses.AddAddressAsync(id, request.Address, cancellationToken);
+        if (address is null)
             return Results.BadRequest(new { message = "Укажите адрес доставки длиной от 5 до 240 символов." });
-        await addresses.AddAddressAsync(id, address, cancellationToken);
         return Results.Ok(new { address });
     }
 
     private static async Task<IResult> RemoveAsync(string address, ClaimsPrincipal user,
-        AddressRepository addresses, CancellationToken cancellationToken)
+        AddressService addresses, CancellationToken cancellationToken)
     {
         if (!TryCustomerId(user, out var id))
             return Results.Forbid();

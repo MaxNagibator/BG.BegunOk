@@ -26,8 +26,6 @@ public sealed class PostgresAccountRepository(NpgsqlDataSource dataSource) : IAc
             new { Id = id }, cancellationToken: cancellationToken));
     }
 
-    public sealed record AccountIdentity(string Email, string? Login, string? LastName, string? FirstName, string? MiddleName);
-
     public async Task<Account?> FindAsync(string email, CancellationToken cancellationToken)
     {
         const string sql = """
@@ -131,8 +129,6 @@ public sealed class PostgresAccountRepository(NpgsqlDataSource dataSource) : IAc
         await transaction.CommitAsync(cancellationToken);
         return true;
     }
-
-    public sealed record EmployeeSummary(Guid Id, string Email, string[] Permissions, string? Login, bool Disabled, EmployeeName Name);
 
     public async Task<bool> SetEmployeeDisabledAsync(Guid id, bool disabled, CancellationToken ct)
     {

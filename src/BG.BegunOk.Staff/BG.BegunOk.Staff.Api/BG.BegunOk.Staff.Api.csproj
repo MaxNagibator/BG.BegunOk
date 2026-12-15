@@ -1,12 +1,12 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Dapper" Version="2.1.100" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.1" />
-    <PackageReference Include="Npgsql" Version="10.0.3" />
+    <ProjectReference Include="../BG.BegunOk.Staff.Bll/BG.BegunOk.Staff.Bll.csproj" />
+    <ProjectReference Include="../BG.BegunOk.Staff.Dal/BG.BegunOk.Staff.Dal.csproj" />
   </ItemGroup>
 </Project>

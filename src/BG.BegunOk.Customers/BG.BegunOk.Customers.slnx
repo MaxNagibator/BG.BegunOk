@@ -1,0 +1,6 @@
+﻿<Solution>
+  <Project Path="BG.BegunOk.Customers.Api/BG.BegunOk.Customers.Api.csproj" />
+  <Project Path="BG.BegunOk.Customers.Bll/BG.BegunOk.Customers.Bll.csproj" />
+  <Project Path="BG.BegunOk.Customers.Dal/BG.BegunOk.Customers.Dal.csproj" />
+  <Project Path="BG.BegunOk.Customers.Dal.IntegrationTests/BG.BegunOk.Customers.Dal.IntegrationTests.csproj" />
+</Solution>

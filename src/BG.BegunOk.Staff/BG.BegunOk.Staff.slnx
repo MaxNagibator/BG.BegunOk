@@ -1,0 +1,10 @@
+﻿<Solution>
+  <Project Path="BG.BegunOk.Staff.Bll/BG.BegunOk.Staff.Bll.csproj" />
+  <Project Path="BG.BegunOk.Staff.Dal/BG.BegunOk.Staff.Dal.csproj" />
+  <Project Path="BG.BegunOk.Staff.Api/BG.BegunOk.Staff.Api.csproj" />
+  <Folder Name="/BG.BegunOk.Staff.Arm/">
+    <File Path="../BG.BegunOk.Staff.Arm/index.html" />
+    <File Path="../BG.BegunOk.Staff.Arm/arm.jsx" />
+    <File Path="../BG.BegunOk.Staff.Arm/style.css" />
+  </Folder>
+</Solution>

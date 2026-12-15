@@ -7,6 +7,5 @@
   <ItemGroup>
     <PackageReference Include="Dapper" Version="2.1.100" />
     <PackageReference Include="Npgsql" Version="10.0.3" />
-    <ProjectReference Include="../BG.BegunOk.WareHouse.Bll/BG.BegunOk.WareHouse.Bll.csproj" />
   </ItemGroup>
 </Project>
