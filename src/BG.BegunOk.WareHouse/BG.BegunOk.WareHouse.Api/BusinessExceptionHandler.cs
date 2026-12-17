@@ -8,7 +8,9 @@ public static class BusinessExceptionHandler
 {
     public static Task OnExceptionHandler(HttpContext context)
     {
-        if (context.Features.Get<IExceptionHandlerFeature>()?.Error is BusinessException exception)
+        var error = context.Features.Get<IExceptionHandlerFeature>()?.Error;
+        var errorId = RequestLoggingMiddleware.GetOrCreateErrorId(context);
+        if (error is BusinessException exception)
         {
             context.Response.StatusCode = exception switch
             {
@@ -21,6 +23,8 @@ public static class BusinessExceptionHandler
             return context.Response.WriteAsJsonAsync(new ErrorResponse(exception.Message), context.RequestAborted);
         }
 
+        var logger = context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(nameof(BusinessExceptionHandler));
+        logger.LogError(error, "Unhandled warehouse API error {ErrorId} {CorrelationId}", errorId, context.TraceIdentifier);
         context.Response.StatusCode = StatusCodes.Status500InternalServerError;
         return context.Response.WriteAsJsonAsync(new ErrorResponse("Внутренняя ошибка сервера."), context.RequestAborted);
     }

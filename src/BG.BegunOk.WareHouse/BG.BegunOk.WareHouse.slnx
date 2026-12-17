@@ -2,6 +2,7 @@
   <Project Path="BG.BegunOk.WareHouse.Api/BG.BegunOk.WareHouse.Api.csproj" />
   <Project Path="BG.BegunOk.WareHouse.Bll/BG.BegunOk.WareHouse.Bll.csproj" />
   <Project Path="BG.BegunOk.WareHouse.Repo/BG.BegunOk.WareHouse.Repo.csproj" />
+  <Project Path="BG.BegunOk.WareHouse.Api.IntegrationTests/BG.BegunOk.WareHouse.Api.IntegrationTests.csproj" />
   <Folder Name="/BG.BegunOk.WareHouse.Arm/">
     <File Path="../BG.BegunOk.WareHouse.Arm/index.html" />
     <File Path="../BG.BegunOk.WareHouse.Arm/arm.js" />

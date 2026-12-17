@@ -1,4 +1,6 @@
-﻿using BG.BegunOk.WareHouse.Api.Dto;
+﻿using BG.BegunOk.WareHouse.Api.Dto.SupplierMovements;
+using BG.BegunOk.WareHouse.Bll.Services;
+using BG.BegunOk.WareHouse.Api.Dto;
 using BG.BegunOk.WareHouse.Bll;
 
 namespace BG.BegunOk.WareHouse.Api.Controllers;
@@ -8,7 +10,10 @@ public static class SupplierMovementsController
     public static void MapRoutes(IEndpointRouteBuilder endpoints)
     {
         endpoints.MapGet("/supplier-movements", GetSupplierMovements);
-        endpoints.MapPost("/supplier-movements", MoveStock);
+        endpoints.MapPost("/supplier-movements", MoveStock)
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces<ErrorResponse>(400)
+            .Produces<ErrorResponse>(409);
     }
 
     private static SupplierMovementResponse[] GetSupplierMovements(SupplierMovementService service)

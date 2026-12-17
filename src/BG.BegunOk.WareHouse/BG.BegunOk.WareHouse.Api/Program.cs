@@ -1,4 +1,7 @@
-﻿using BG.BegunOk.WareHouse.Api;
+﻿using Microsoft.OpenApi;
+using Swashbuckle.AspNetCore.SwaggerGen;
+using BG.BegunOk.WareHouse.Bll.Services;
+using BG.BegunOk.WareHouse.Api;
 using BG.BegunOk.WareHouse.Api.Controllers;
 using BG.BegunOk.WareHouse.Bll;
 using BG.BegunOk.WareHouse.Repo;
@@ -6,6 +9,9 @@ using BG.BegunOk.WareHouse.Repo.Repositories;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Logging.AddJsonConsole();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(ConfigureSwagger);
 var initialStock = builder.Configuration.GetSection("Stock").Get<Dictionary<string, int>>() ?? [];
 foreach (var quantity in initialStock.Values)
 {
@@ -18,7 +24,6 @@ var connectionString = builder.Configuration.GetConnectionString("Warehouse")
 builder.Services.AddSingleton(CreateDataSource);
 builder.Services.AddSingleton(CreateUnitOfWorkFactory);
 builder.Services.AddSingleton(CreateProductReader);
-builder.Services.AddSingleton<PostgresSupplierReader>();
 builder.Services.AddSingleton<PostgresSupplierMovementReader>();
 builder.Services.AddSingleton<PostgresAllocationReader>();
 builder.Services.AddSingleton<ProductService>();
@@ -45,12 +50,19 @@ static void ConfigureAuthorization(Microsoft.AspNetCore.Authorization.Authorizat
     options.AddPolicy("warehouse.manage", policy);
 }
 var app = builder.Build();
+app.UseAuthentication();
+app.UseMiddleware<RequestLoggingMiddleware>();
 app.UseExceptionHandler(new ExceptionHandlerOptions
 {
     ExceptionHandler = BusinessExceptionHandler.OnExceptionHandler,
     AllowStatusCode404Response = true
 });
-app.UseAuthentication();
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Swagger:Enabled"))
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+
 app.UseAuthorization();
 app.MapHealthChecks("/healthz");
 var warehouse = app.MapGroup("/api/warehouse").RequireAuthorization("warehouse.manage");
@@ -75,4 +87,17 @@ UnitOfWorkFactory CreateUnitOfWorkFactory(IServiceProvider services)
 PostgresProductReader CreateProductReader(IServiceProvider services)
 {
     return new PostgresProductReader(services.GetRequiredService<Npgsql.NpgsqlDataSource>(), initialStock);
+}
+
+static void ConfigureSwagger(SwaggerGenOptions options)
+{
+    options.SwaggerDoc("v1", new OpenApiInfo { Title = "API склада Бегунок", Version = "v1" });
+    options.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, "BG.BegunOk.WareHouse.Api.xml"));
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT"
+    });
+    options.OperationFilter<SwaggerAuthorizationFilter>();
 }

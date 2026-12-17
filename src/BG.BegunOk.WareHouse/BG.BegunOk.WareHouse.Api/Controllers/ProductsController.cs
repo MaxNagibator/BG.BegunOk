@@ -1,4 +1,6 @@
-﻿using BG.BegunOk.WareHouse.Api.Dto;
+﻿using BG.BegunOk.WareHouse.Api.Dto.Products;
+using BG.BegunOk.WareHouse.Bll.Services;
+using BG.BegunOk.WareHouse.Api.Dto;
 using BG.BegunOk.WareHouse.Bll;
 
 namespace BG.BegunOk.WareHouse.Api.Controllers;
@@ -8,9 +10,19 @@ public static class ProductsController
     public static void MapRoutes(IEndpointRouteBuilder endpoints)
     {
         endpoints.MapGet("/products", GetProducts);
-        endpoints.MapDelete("/products/{id:guid}", DeleteProduct);
-        endpoints.MapPost("/products", CreateProduct);
-        endpoints.MapPut("/products", UpdateProduct);
+        endpoints.MapDelete("/products/{id:guid}", DeleteProduct)
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces<ErrorResponse>(400)
+            .Produces<ErrorResponse>(404)
+            .Produces<ErrorResponse>(409);
+        endpoints.MapPost("/products", CreateProduct)
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces<ErrorResponse>(400)
+            .Produces<ErrorResponse>(409);
+        endpoints.MapPut("/products", UpdateProduct)
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces<ErrorResponse>(400)
+            .Produces<ErrorResponse>(404);
     }
 
     private static ProductResponse[] GetProducts(ProductService products)

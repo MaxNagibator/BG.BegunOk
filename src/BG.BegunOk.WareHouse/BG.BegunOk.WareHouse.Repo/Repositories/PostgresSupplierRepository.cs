@@ -13,9 +13,10 @@ public sealed class PostgresSupplierRepository(NpgsqlConnection connection, Npgs
             new { id }, transaction);
     }
 
-    public IReadOnlyList<Supplier> ListSuppliers()
+    public static IReadOnlyList<Supplier> GetSuppliers(NpgsqlDataSource dataSource)
     {
-        return PostgresSupplierReader.ReadSuppliers(connection, transaction);
+        using var connection = dataSource.OpenConnection();
+        return connection.Query<Supplier>("SELECT id, name, contact FROM public.suppliers ORDER BY name, id").AsList();
     }
 
     public void CreateSupplier(Supplier supplier)

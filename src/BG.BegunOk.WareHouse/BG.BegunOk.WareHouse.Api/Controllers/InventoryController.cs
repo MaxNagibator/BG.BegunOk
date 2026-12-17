@@ -1,4 +1,6 @@
-﻿using BG.BegunOk.WareHouse.Api.Dto;
+﻿using BG.BegunOk.WareHouse.Api.Dto.Inventory;
+using BG.BegunOk.WareHouse.Bll.Services;
+using BG.BegunOk.WareHouse.Api.Dto;
 using BG.BegunOk.WareHouse.Bll;
 
 namespace BG.BegunOk.WareHouse.Api.Controllers;
@@ -10,8 +12,8 @@ public static class InventoryController
         endpoints.MapGet("/stock", GetStock);
     }
 
-    private static StockResponse GetStock(InventoryService inventory)
+    private static StockBalanceResponse[] GetStock(InventoryService inventory)
     {
-        return StockResponse.ToStockResponse(inventory.Snapshot());
+        return Array.ConvertAll(inventory.GetBalances(), StockBalanceResponse.ToBalanceResponse);
     }
 }

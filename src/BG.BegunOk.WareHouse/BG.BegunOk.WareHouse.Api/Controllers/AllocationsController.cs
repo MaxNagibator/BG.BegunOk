@@ -1,4 +1,6 @@
-﻿using BG.BegunOk.WareHouse.Api.Dto;
+﻿using BG.BegunOk.WareHouse.Api.Dto.Allocations;
+using BG.BegunOk.WareHouse.Bll.Services;
+using BG.BegunOk.WareHouse.Api.Dto;
 using BG.BegunOk.WareHouse.Bll;
 
 namespace BG.BegunOk.WareHouse.Api.Controllers;
@@ -7,7 +9,10 @@ public static class AllocationsController
 {
     public static void MapRoutes(IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapPut("/stock/{customerId:guid}/{requestId:guid}", AllocateStock);
+        endpoints.MapPut("/stock/{customerId:guid}/{requestId:guid}", AllocateStock)
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces<ErrorResponse>(400)
+            .Produces<ErrorResponse>(409);
     }
 
     public static void MapReadRoutes(IEndpointRouteBuilder endpoints)
