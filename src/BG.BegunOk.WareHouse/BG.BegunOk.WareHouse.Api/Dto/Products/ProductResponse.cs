@@ -2,7 +2,9 @@
 
 namespace BG.BegunOk.WareHouse.Api.Dto.Products;
 
-/// <summary>Карточка товара.</summary>
+/// <summary>
+/// Карточка товара.
+/// </summary>
 /// <param name="Id">Идентификатор товара.</param>
 /// <param name="Article">Уникальный артикул.</param>
 /// <param name="Name">Название товара.</param>

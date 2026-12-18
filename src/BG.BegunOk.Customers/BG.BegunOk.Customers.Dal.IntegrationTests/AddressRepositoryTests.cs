@@ -7,13 +7,13 @@ public sealed class AddressRepositoryTests(PostgresFixture database) : IClassFix
     private readonly AddressRepository repository = database.Repository;
 
     [Fact]
-    public async Task ListReturnsNoAddressesForNewAccount()
+    public async Task ListReturnsNoAddressesForNewAccountTest()
     {
         Assert.Empty(await repository.ListAddressesAsync(Guid.NewGuid(), default));
     }
 
     [Fact]
-    public async Task ListReturnsOnlyTheAccountsAddressesInOrder()
+    public async Task ListReturnsOnlyTheAccountsAddressesInOrderTest()
     {
         var account = Guid.NewGuid();
         await repository.AddAddressAsync(account, "ул. Береговая, 10", default);
@@ -25,7 +25,7 @@ public sealed class AddressRepositoryTests(PostgresFixture database) : IClassFix
     }
 
     [Fact]
-    public async Task AddingTheSameAddressTwiceKeepsOneRow()
+    public async Task AddingTheSameAddressTwiceKeepsOneRowTest()
     {
         var account = Guid.NewGuid();
         const string address = "ул. Академическая, 1";
@@ -36,7 +36,7 @@ public sealed class AddressRepositoryTests(PostgresFixture database) : IClassFix
     }
 
     [Fact]
-    public async Task RemovingAnAddressKeepsOtherAccountsAndAddresses()
+    public async Task RemovingAnAddressKeepsOtherAccountsAndAddressesTest()
     {
         var account = Guid.NewGuid();
         var otherAccount = Guid.NewGuid();
@@ -54,7 +54,7 @@ public sealed class AddressRepositoryTests(PostgresFixture database) : IClassFix
     }
 
     [Fact]
-    public async Task SchemaCheckSucceedsAfterMigrations()
+    public async Task SchemaCheckSucceedsAfterMigrationsTest()
     {
         await repository.CheckSchemaAsync(default);
     }

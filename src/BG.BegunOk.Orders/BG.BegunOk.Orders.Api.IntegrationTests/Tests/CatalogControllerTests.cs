@@ -16,7 +16,7 @@ public sealed class CatalogControllerTests(ApiFixture fixture)
     /// Выдаёт каталог продуктов.
     /// </summary>
     [Fact]
-    public async Task Get_ReturnsCatalog()
+    public async Task Get_ReturnsCatalogTest()
     {
         using var http = fixture.CreateClient();
         var api = new CatalogClient(http);

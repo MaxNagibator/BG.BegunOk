@@ -16,7 +16,7 @@ public sealed class StaffOrdersControllerTests(ApiFixture fixture)
     /// Возвращает заказы в представлении сотрудника.
     /// </summary>
     [Fact]
-    public async Task Get_ReturnsAllOrders()
+    public async Task Get_ReturnsAllOrdersTest()
     {
         using var http = fixture.CreateClient("employee", "orders.manage");
         var api = new StaffOrdersClient(http);
@@ -30,7 +30,7 @@ public sealed class StaffOrdersControllerTests(ApiFixture fixture)
     /// Возвращает конкретный заказ сотруднику.
     /// </summary>
     [Fact]
-    public async Task GetById_ReturnsOrder()
+    public async Task GetById_ReturnsOrderTest()
     {
         using var http = fixture.CreateClient("employee", "orders.manage");
         var api = new StaffOrdersClient(http);
@@ -43,7 +43,7 @@ public sealed class StaffOrdersControllerTests(ApiFixture fixture)
     /// Сохраняет новый статус заказа.
     /// </summary>
     [Fact]
-    public async Task PatchStatus_UpdatesOrder()
+    public async Task PatchStatus_UpdatesOrderTest()
     {
         using var http = fixture.CreateClient("employee", "orders.manage");
         var api = new StaffOrdersClient(http);

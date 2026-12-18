@@ -2,15 +2,27 @@
 
 namespace BG.BegunOk.WareHouse.Api.IntegrationTests.Tests;
 
-/// <summary>Проверяет выдачу складских остатков.</summary>
+/// <summary>
+/// Проверяет выдачу складских остатков.
+/// </summary>
 [Collection(WarehouseApiCollection.Name)]
 public sealed class InventoryControllerTests(WarehouseApiFixture fixture)
 {
-    /// <summary>Проверяет выдачу доступного остатка.</summary>
+    /// <summary>
+    /// Проверяет выдачу доступного остатка.
+    /// </summary>
     [Fact]
-    public async Task GetStock_ReturnsAvailableQuantity()
+    public async Task GetStock_ReturnsAvailableQuantityTest()
     {
-        await fixture.Database.WithProduct(out var product, available: 5).SaveAsync();
-        Assert.Equal(5, Assert.Single(await fixture.Api.Inventory.GetStockAsync(), item => item.ProductId == product.Article).Available);
+        // Arrange
+        var dbApi = fixture.GetDbApi();
+        var product = dbApi.WithProduct(available: 5);
+        await dbApi.SaveAsync();
+
+        // Act
+        var result = await fixture.Api.Inventory.GetStockAsync();
+
+        // Assert
+        Assert.Equal(5, Assert.Single(result, item => item.ProductId == product.Article).Available);
     }
 }

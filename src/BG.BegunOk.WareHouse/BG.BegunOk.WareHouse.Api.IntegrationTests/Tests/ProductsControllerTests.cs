@@ -1,59 +1,103 @@
-﻿using System.Net;
-using BG.BegunOk.WareHouse.Api.Dto.Products;
+﻿using BG.BegunOk.WareHouse.Api.IntegrationTests.Clients.Dto;
+using System.Net;
 using Xunit;
 
 namespace BG.BegunOk.WareHouse.Api.IntegrationTests.Tests;
 
-/// <summary>Проверяет операции с товарами и логирование ошибки.</summary>
+/// <summary>
+/// Проверяет операции с товарами и логирование ошибки.
+/// </summary>
 [Collection(WarehouseApiCollection.Name)]
 public sealed class ProductsControllerTests(WarehouseApiFixture fixture)
 {
-    /// <summary>Проверяет выдачу карточки товара из базы.</summary>
+    /// <summary>
+    /// Проверяет выдачу карточки товара из базы.
+    /// </summary>
     [Fact]
-    public async Task GetProducts_ReturnsCreatedProduct()
+    public async Task GetProducts_ReturnsCreatedProductTest()
     {
-        await fixture.Database.WithProduct(out var product).SaveAsync();
-        Assert.Contains(product, await fixture.Api.Products.GetProductsAsync());
+        // Arrange
+        var dbApi = fixture.GetDbApi();
+        var product = dbApi.WithProduct();
+        await dbApi.SaveAsync();
+
+        // Act
+        var result = await fixture.Api.Products.GetProductsAsync();
+
+        // Assert
+        Assert.Contains(new ProductResponse(product.Id, product.Article, product.Name), result);
     }
 
-    /// <summary>Проверяет создание карточки с новым идентификатором.</summary>
+    /// <summary>
+    /// Проверяет создание карточки с новым идентификатором.
+    /// </summary>
     [Fact]
-    public async Task PostProduct_CreatesProduct()
+    public async Task PostProduct_CreatesProductTest()
     {
-        var request = new ProductCardRequest(Guid.NewGuid().ToString("N"), "Товар для создания");
+        // Arrange
+        var request = new CreateProductRequest(Guid.NewGuid().ToString("N"), "Товар для создания");
+
+        // Act
         using var response = await fixture.Api.Products.CreateProductAsync(request);
+
+        // Assert
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         var created = Assert.Single(await fixture.Api.Products.GetProductsAsync(), item => item.Article == request.Article);
         Assert.NotEqual(Guid.Empty, created.Id);
         Assert.Equal(request.Name, created.Name);
     }
 
-    /// <summary>Проверяет изменение названия по идентификатору.</summary>
+    /// <summary>
+    /// Проверяет изменение названия по идентификатору.
+    /// </summary>
     [Fact]
-    public async Task PutProduct_UpdatesName()
+    public async Task PutProduct_UpdatesNameTest()
     {
-        await fixture.Database.WithProduct(out var product).SaveAsync();
+        // Arrange
+        var dbApi = fixture.GetDbApi();
+        var product = dbApi.WithProduct();
+        await dbApi.SaveAsync();
+
+        // Act
         using var response = await fixture.Api.Products.UpdateProductAsync(new UpdateProductRequest(product.Id, "Новое название"));
+
+        // Assert
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-        Assert.Contains(product with { Name = "Новое название" }, await fixture.Api.Products.GetProductsAsync());
+        Assert.Contains(new ProductResponse(product.Id, product.Article, "Новое название"), await fixture.Api.Products.GetProductsAsync());
     }
 
-    /// <summary>Проверяет исключение удалённой карточки из выдачи.</summary>
+    /// <summary>
+    /// Проверяет исключение удалённой карточки из выдачи.
+    /// </summary>
     [Fact]
-    public async Task DeleteProduct_HidesCard()
+    public async Task DeleteProduct_HidesCardTest()
     {
-        await fixture.Database.WithProduct(out var product).SaveAsync();
+        // Arrange
+        var dbApi = fixture.GetDbApi();
+        var product = dbApi.WithProduct();
+        await dbApi.SaveAsync();
+
+        // Act
         using var response = await fixture.Api.Products.DeleteProductAsync(product.Id);
+
+        // Assert
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         Assert.DoesNotContain(await fixture.Api.Products.GetProductsAsync(), item => item.Id == product.Id);
     }
 
-    /// <summary>Сверяет идентификаторы ошибки и запроса с логами.</summary>
+    /// <summary>
+    /// Сверяет идентификаторы ошибки и запроса с логами.
+    /// </summary>
     [Fact]
-    public async Task InvalidProduct_LogsBothEventsAndReturnsMatchingErrorId()
+    public async Task InvalidProduct_LogsBothEventsAndReturnsMatchingErrorIdTest()
     {
+        // Arrange
         var correlationId = Guid.NewGuid().ToString("N");
-        using var response = await fixture.Api.Products.CreateProductAsync(new ProductCardRequest(null, null), correlationId);
+
+        // Act
+        using var response = await fixture.Api.Products.CreateProductAsync(new CreateProductRequest(null, null), correlationId);
+
+        // Assert
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal(correlationId, Assert.Single(response.Headers.GetValues(RequestLoggingMiddleware.CorrelationHeader)));
         var errorId = Assert.Single(response.Headers.GetValues(RequestLoggingMiddleware.ErrorHeader));

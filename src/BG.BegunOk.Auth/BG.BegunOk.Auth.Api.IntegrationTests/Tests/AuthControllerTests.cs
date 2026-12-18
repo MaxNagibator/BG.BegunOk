@@ -16,7 +16,7 @@ public sealed class AuthControllerTests(ApiFixture fixture)
     /// Регистрирует покупателя и выдаёт токен.
     /// </summary>
     [Fact]
-    public async Task Register_ReturnsToken()
+    public async Task Register_ReturnsTokenTest()
     {
         using var http = fixture.CreateClient("customer");
         var api = new AuthClient(http);
@@ -29,7 +29,7 @@ public sealed class AuthControllerTests(ApiFixture fixture)
     /// Выполняет вход с действующим паролем.
     /// </summary>
     [Fact]
-    public async Task Login_ReturnsToken()
+    public async Task Login_ReturnsTokenTest()
     {
         using var http = fixture.CreateClient("customer");
         var api = new AuthClient(http);
@@ -44,7 +44,7 @@ public sealed class AuthControllerTests(ApiFixture fixture)
     /// Возвращает данные текущего покупателя.
     /// </summary>
     [Fact]
-    public async Task GetIdentity_ReturnsAccount()
+    public async Task GetIdentity_ReturnsAccountTest()
     {
         using var http = fixture.CreateClient("customer");
         var api = new AuthClient(http);
@@ -58,7 +58,7 @@ public sealed class AuthControllerTests(ApiFixture fixture)
     /// Обновляет имя текущего покупателя.
     /// </summary>
     [Fact]
-    public async Task UpdateProfile_SavesName()
+    public async Task UpdateProfile_SavesNameTest()
     {
         using var http = fixture.CreateClient("customer");
         var api = new AuthClient(http);

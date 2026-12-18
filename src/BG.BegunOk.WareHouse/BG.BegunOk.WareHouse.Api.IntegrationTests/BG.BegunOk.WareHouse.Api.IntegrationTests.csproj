@@ -17,7 +17,9 @@
   <ItemGroup>
     <ProjectReference Include="../BG.BegunOk.WareHouse.Api/BG.BegunOk.WareHouse.Api.csproj" />
     <None Include="../BG.BegunOk.WareHouse.Repo/db/changelog.xml" Link="db/changelog.xml" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../BG.BegunOk.WareHouse.Repo/db/migrations/*.sql"
-          Link="db/migrations/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../BG.BegunOk.WareHouse.Repo/db/migrations/*.sql" Link="db/migrations/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <Folder Include="DbApi\Entities\" />
   </ItemGroup>
 </Project>

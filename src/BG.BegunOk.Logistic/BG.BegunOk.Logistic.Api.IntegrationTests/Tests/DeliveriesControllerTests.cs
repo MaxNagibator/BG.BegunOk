@@ -16,7 +16,7 @@ public sealed class DeliveriesControllerTests(ApiFixture fixture)
     /// Принимает заявку из сервиса заказов.
     /// </summary>
     [Fact]
-    public async Task Put_AcceptsDelivery()
+    public async Task Put_AcceptsDeliveryTest()
     {
         using var http = fixture.CreateClient("employee", "orders.manage");
         var api = new DeliveriesClient(http);
@@ -31,7 +31,7 @@ public sealed class DeliveriesControllerTests(ApiFixture fixture)
     /// Возвращает заявки в списке.
     /// </summary>
     [Fact]
-    public async Task Get_ReturnsDeliveries()
+    public async Task Get_ReturnsDeliveriesTest()
     {
         using var http = fixture.CreateClient("employee", "orders.manage");
         var api = new DeliveriesClient(http);
@@ -46,7 +46,7 @@ public sealed class DeliveriesControllerTests(ApiFixture fixture)
     /// Возвращает конкретную заявку.
     /// </summary>
     [Fact]
-    public async Task GetById_ReturnsDelivery()
+    public async Task GetById_ReturnsDeliveryTest()
     {
         using var http = fixture.CreateClient("employee", "orders.manage");
         var api = new DeliveriesClient(http);

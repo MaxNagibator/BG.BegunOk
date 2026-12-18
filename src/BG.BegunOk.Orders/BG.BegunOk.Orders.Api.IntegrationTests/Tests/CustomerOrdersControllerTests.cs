@@ -16,7 +16,7 @@ public sealed class CustomerOrdersControllerTests(ApiFixture fixture)
     /// Возвращает заказы покупателя.
     /// </summary>
     [Fact]
-    public async Task Get_ReturnsCustomerOrders()
+    public async Task Get_ReturnsCustomerOrdersTest()
     {
         using var http = fixture.CreateClient("customer");
         var api = new CustomerOrdersClient(http);
@@ -30,7 +30,7 @@ public sealed class CustomerOrdersControllerTests(ApiFixture fixture)
     /// Возвращает свой заказ по ID.
     /// </summary>
     [Fact]
-    public async Task GetById_ReturnsCustomerOrder()
+    public async Task GetById_ReturnsCustomerOrderTest()
     {
         using var http = fixture.CreateClient("customer");
         var api = new CustomerOrdersClient(http);
@@ -44,7 +44,7 @@ public sealed class CustomerOrdersControllerTests(ApiFixture fixture)
     /// Создаёт заказ после списания.
     /// </summary>
     [Fact]
-    public async Task Checkout_CreatesOrder()
+    public async Task Checkout_CreatesOrderTest()
     {
         using var http = fixture.CreateClient("customer");
         var api = new CustomerOrdersClient(http);
@@ -58,7 +58,7 @@ public sealed class CustomerOrdersControllerTests(ApiFixture fixture)
     /// Принимает резерв корзины.
     /// </summary>
     [Fact]
-    public async Task Reserve_ReturnsNoContent()
+    public async Task Reserve_ReturnsNoContentTest()
     {
         using var http = fixture.CreateClient("customer");
         var api = new CustomerOrdersClient(http);

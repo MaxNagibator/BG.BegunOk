@@ -2,39 +2,57 @@
 
 namespace BG.BegunOk.WareHouse.Api.IntegrationTests.Clients;
 
-/// <summary>Объединяет клиенты HTTP-эндпоинтов склада.</summary>
+/// <summary>
+/// Объединяет клиенты HTTP-эндпоинтов склада.
+/// </summary>
 public sealed class WarehouseApiClient(HttpClient client)
 {
-    /// <summary>Товары склада.</summary>
+    /// <summary>
+    /// Товары склада.
+    /// </summary>
     public ProductsClient Products { get; } = new(client);
 
-    /// <summary>Карточки поставщиков.</summary>
+    /// <summary>
+    /// Карточки поставщиков.
+    /// </summary>
     public SuppliersClient Suppliers { get; } = new(client);
 
-    /// <summary>Остатки склада.</summary>
+    /// <summary>
+    /// Остатки склада.
+    /// </summary>
     public InventoryClient Inventory { get; } = new(client);
 
-    /// <summary>Журнал и регистрация складских движений.</summary>
+    /// <summary>
+    /// Журнал и регистрация складских движений.
+    /// </summary>
     public SupplierMovementsClient SupplierMovements { get; } = new(client);
 
-    /// <summary>Резервирование и списание товара.</summary>
+    /// <summary>
+    /// Резервирование и списание товара.
+    /// </summary>
     public AllocationsClient Allocations { get; } = new(client);
 
-    /// <summary>Проверяет доступность API и базы данных.</summary>
-    public Task<HttpResponseMessage> GetHealthAsync()
+    /// <summary>
+    /// Проверяет доступность API и базы данных.
+    /// </summary>
+    public Task<HttpResponseMessage> GetHealthAsync(string? correlationId = null)
     {
-        return client.GetAsync("/healthz");
+        return WarehouseHttpRequests.SendAsync(client, HttpMethod.Get, "/healthz", correlationId);
     }
 
-    /// <summary>Загружает описание OpenAPI.</summary>
-    public Task<string> GetOpenApiAsync()
+    /// <summary>
+    /// Загружает описание OpenAPI.
+    /// </summary>
+    public Task<string> GetOpenApiAsync(string? correlationId = null)
     {
-        return client.GetStringAsync("/swagger/v1/swagger.json");
+        return WarehouseHttpRequests.GetStringAsync(client, "/swagger/v1/swagger.json", correlationId);
     }
 
-    /// <summary>Загружает страницу Swagger UI.</summary>
-    public Task<string> GetSwaggerUiAsync()
+    /// <summary>
+    /// Загружает страницу Swagger UI.
+    /// </summary>
+    public Task<string> GetSwaggerUiAsync(string? correlationId = null)
     {
-        return client.GetStringAsync("/swagger/index.html");
+        return WarehouseHttpRequests.GetStringAsync(client, "/swagger/index.html", correlationId);
     }
 }

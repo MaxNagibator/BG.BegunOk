@@ -16,7 +16,7 @@ public sealed class EmployeesControllerTests(ApiFixture fixture)
     /// Возвращает карточки сотрудников.
     /// </summary>
     [Fact]
-    public async Task Get_ReturnsEmployees()
+    public async Task Get_ReturnsEmployeesTest()
     {
         using var http = fixture.CreateClient("employee", "staff.manage");
         var api = new EmployeesClient(http);
@@ -29,7 +29,7 @@ public sealed class EmployeesControllerTests(ApiFixture fixture)
     /// Создаёт карточку после ответа Auth.
     /// </summary>
     [Fact]
-    public async Task Create_ImportsAccount()
+    public async Task Create_ImportsAccountTest()
     {
         using var http = fixture.CreateClient("employee", "staff.manage");
         var api = new EmployeesClient(http);
@@ -43,7 +43,7 @@ public sealed class EmployeesControllerTests(ApiFixture fixture)
     /// Передаёт изменение прав в Auth.
     /// </summary>
     [Fact]
-    public async Task UpdatePermissions_ReturnsNoContent()
+    public async Task UpdatePermissions_ReturnsNoContentTest()
     {
         using var http = fixture.CreateClient("employee", "staff.manage");
         var api = new EmployeesClient(http);
@@ -55,7 +55,7 @@ public sealed class EmployeesControllerTests(ApiFixture fixture)
     /// Сохраняет отключение карточки сотрудника.
     /// </summary>
     [Fact]
-    public async Task UpdateStatus_DisablesCard()
+    public async Task UpdateStatus_DisablesCardTest()
     {
         using var http = fixture.CreateClient("employee", "staff.manage");
         var api = new EmployeesClient(http);

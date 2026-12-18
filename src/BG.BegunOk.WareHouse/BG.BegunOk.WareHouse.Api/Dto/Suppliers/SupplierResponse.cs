@@ -2,7 +2,9 @@
 
 namespace BG.BegunOk.WareHouse.Api.Dto.Suppliers;
 
-/// <summary>Карточка поставщика.</summary>
+/// <summary>
+/// Карточка поставщика.
+/// </summary>
 /// <param name="Id">Идентификатор поставщика.</param>
 /// <param name="Name">Название поставщика.</param>
 /// <param name="Contact">Контактные данные.</param>

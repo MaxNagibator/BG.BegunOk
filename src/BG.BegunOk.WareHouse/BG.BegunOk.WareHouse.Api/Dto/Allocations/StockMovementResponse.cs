@@ -2,7 +2,9 @@
 
 namespace BG.BegunOk.WareHouse.Api.Dto.Allocations;
 
-/// <summary>Резерв или списание по заказу.</summary>
+/// <summary>
+/// Резерв или списание по заказу.
+/// </summary>
 /// <param name="CustomerId">Идентификатор покупателя.</param>
 /// <param name="RequestId">Идентификатор складского запроса.</param>
 /// <param name="Items">Количество единиц по артикулам.</param>

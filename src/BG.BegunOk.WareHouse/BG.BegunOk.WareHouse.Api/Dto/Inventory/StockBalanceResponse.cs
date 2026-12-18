@@ -2,7 +2,9 @@
 
 namespace BG.BegunOk.WareHouse.Api.Dto.Inventory;
 
-/// <summary>Остаток по товару.</summary>
+/// <summary>
+/// Остаток по товару.
+/// </summary>
 /// <param name="ProductId">Артикул товара.</param>
 /// <param name="Available">Доступное количество.</param>
 /// <param name="Reserved">Количество в активных резервах.</param>

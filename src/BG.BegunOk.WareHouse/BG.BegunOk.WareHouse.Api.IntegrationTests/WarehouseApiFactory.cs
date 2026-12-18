@@ -1,5 +1,4 @@
 ﻿using Microsoft.Extensions.Logging;
-using BG.BegunOk.WareHouse.Api.Dto.Inventory;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
@@ -7,7 +6,7 @@ using Microsoft.Extensions.Hosting;
 namespace BG.BegunOk.WareHouse.Api.IntegrationTests;
 
 public sealed class WarehouseApiFactory(string connectionString, string signingKey, RequestLogProvider logs)
-    : WebApplicationFactory<StockBalanceResponse>
+    : WebApplicationFactory<RequestLoggingMiddleware>
 {
     protected override IHost CreateHost(IHostBuilder builder)
     {

@@ -16,7 +16,7 @@ public sealed class AddressesControllerTests(ApiFixture fixture)
     /// Возвращает адрес покупателя.
     /// </summary>
     [Fact]
-    public async Task Get_ReturnsSeededAddress()
+    public async Task Get_ReturnsSeededAddressTest()
     {
         using var http = fixture.CreateClient("customer");
         var api = new AddressesClient(http);
@@ -31,7 +31,7 @@ public sealed class AddressesControllerTests(ApiFixture fixture)
     /// Сохраняет новый адрес доставки.
     /// </summary>
     [Fact]
-    public async Task Create_SavesAddress()
+    public async Task Create_SavesAddressTest()
     {
         using var http = fixture.CreateClient("customer");
         var api = new AddressesClient(http);
@@ -45,7 +45,7 @@ public sealed class AddressesControllerTests(ApiFixture fixture)
     /// Удаляет адрес покупателя.
     /// </summary>
     [Fact]
-    public async Task Delete_RemovesAddress()
+    public async Task Delete_RemovesAddressTest()
     {
         using var http = fixture.CreateClient("customer");
         var api = new AddressesClient(http);

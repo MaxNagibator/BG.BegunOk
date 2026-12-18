@@ -16,7 +16,7 @@ public sealed class StaffControllerTests(ApiFixture fixture)
     /// Возвращает учётные записи сотрудников.
     /// </summary>
     [Fact]
-    public async Task Get_ReturnsEmployees()
+    public async Task Get_ReturnsEmployeesTest()
     {
         using var http = fixture.CreateClient("employee", "staff.manage");
         var api = new StaffClient(http);
@@ -30,7 +30,7 @@ public sealed class StaffControllerTests(ApiFixture fixture)
     /// Создаёт учётную запись сотрудника.
     /// </summary>
     [Fact]
-    public async Task Create_RegistersEmployee()
+    public async Task Create_RegistersEmployeeTest()
     {
         using var http = fixture.CreateClient("employee", "staff.manage");
         var api = new StaffClient(http);
@@ -42,7 +42,7 @@ public sealed class StaffControllerTests(ApiFixture fixture)
     /// Сохраняет права сотрудника.
     /// </summary>
     [Fact]
-    public async Task UpdatePermissions_SavesPermissions()
+    public async Task UpdatePermissions_SavesPermissionsTest()
     {
         using var http = fixture.CreateClient("employee", "staff.manage");
         var api = new StaffClient(http);
@@ -55,7 +55,7 @@ public sealed class StaffControllerTests(ApiFixture fixture)
     /// Отключает учётную запись сотрудника.
     /// </summary>
     [Fact]
-    public async Task UpdateStatus_DisablesEmployee()
+    public async Task UpdateStatus_DisablesEmployeeTest()
     {
         using var http = fixture.CreateClient("employee", "staff.manage");
         var api = new StaffClient(http);

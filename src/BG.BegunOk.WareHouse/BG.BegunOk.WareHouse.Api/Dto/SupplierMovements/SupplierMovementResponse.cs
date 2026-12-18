@@ -2,7 +2,9 @@
 
 namespace BG.BegunOk.WareHouse.Api.Dto.SupplierMovements;
 
-/// <summary>Складское движение с поставщиком.</summary>
+/// <summary>
+/// Складское движение с поставщиком.
+/// </summary>
 /// <param name="SupplierId">Идентификатор поставщика.</param>
 /// <param name="ProductId">Артикул товара.</param>
 /// <param name="Quantity">Количество единиц.</param>

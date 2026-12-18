@@ -1,4 +1,6 @@
-﻿using BG.BegunOk.WareHouse.Api.IntegrationTests.Clients;
+﻿using Microsoft.EntityFrameworkCore;
+using BG.BegunOk.WareHouse.Api.IntegrationTests.DbApi;
+using BG.BegunOk.WareHouse.Api.IntegrationTests.Clients;
 using System.IdentityModel.Tokens.Jwt;
 using System.Net.Http.Headers;
 using System.Security.Claims;
@@ -22,14 +24,12 @@ public sealed class WarehouseApiFixture : IAsyncLifetime
     private NpgsqlDataSource? dataSource;
     public RequestLogProvider Logs { get; } = new();
     public WarehouseApiClient Api { get; private set; } = null!;
-    public WarehouseDatabaseClient Database { get; private set; } = null!;
 
     public async Task InitializeAsync()
     {
         await postgres.StartAsync();
         dataSource = NpgsqlDataSource.Create(postgres.GetConnectionString());
         await ApplyMigrationsAsync(dataSource);
-        Database = new WarehouseDatabaseClient(dataSource);
 
         var key = RandomNumberGenerator.GetBytes(32);
         factory = new WarehouseApiFactory(postgres.GetConnectionString(), Convert.ToBase64String(key), Logs);
@@ -42,6 +42,16 @@ public sealed class WarehouseApiFixture : IAsyncLifetime
             signingCredentials: new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256));
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", new JwtSecurityTokenHandler().WriteToken(token));
         Api = new WarehouseApiClient(client);
+    }
+
+    /// <summary>
+    /// Создаёт отдельный набор данных для сценария.
+    /// </summary>
+    public WarehouseDataSeed GetDbApi()
+    {
+        var source = dataSource ?? throw new InvalidOperationException("The test database is not initialized.");
+        var options = new DbContextOptionsBuilder<WarehouseSeedContext>().UseNpgsql(source).Options;
+        return new WarehouseDataSeed(options);
     }
 
     private async Task ApplyMigrationsAsync(NpgsqlDataSource dataSource)

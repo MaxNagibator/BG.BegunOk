@@ -2,7 +2,9 @@
 
 namespace BG.BegunOk.WareHouse.Api.Dto.Suppliers;
 
-/// <summary>Запрос на сохранение поставщика.</summary>
+/// <summary>
+/// Запрос на сохранение поставщика.
+/// </summary>
 /// <param name="Name">Название поставщика.</param>
 /// <param name="Contact">Контактные данные.</param>
 public sealed record SupplierCardRequest(
