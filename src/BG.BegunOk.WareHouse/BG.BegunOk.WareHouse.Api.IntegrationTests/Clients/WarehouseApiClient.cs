@@ -13,6 +13,11 @@ public sealed class WarehouseApiClient(HttpClient client)
     public ProductsClient Products { get; } = new(client);
 
     /// <summary>
+    /// Синхронизация карточек каталога заказов.
+    /// </summary>
+    public CatalogSyncClient CatalogSync { get; } = new(client);
+
+    /// <summary>
     /// Карточки поставщиков.
     /// </summary>
     public SuppliersClient Suppliers { get; } = new(client);

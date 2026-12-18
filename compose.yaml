@@ -2,6 +2,8 @@
   ASPNETCORE_URLS: http://+:8080
   Auth__SigningKey: "${BEGUNOK_SIGNING_KEY:-YmVndW5vay1sb2NhbC1jb21wb3NlLXNpZ25pbmcta2V5LW9ubHk=}"
 
+x-catalog-key: &catalog-key "${BEGUNOK_CATALOG_KEY:-begunok-local-catalog}"
+
 x-logistic-key: &logistic-key "${BEGUNOK_LOGISTIC_KEY:-begunok-local-logistic}"
 
 services:
@@ -179,6 +181,7 @@ services:
       Swagger__Enabled: "true"
       ConnectionStrings__Orders: 'Host=db;Database=begunok_orders;Username=begunok;Password="${BEGUNOK_DB_PASSWORD:-begunok-local}"'
       Warehouse__Url: http://warehouse:8080/
+      Warehouse__CatalogIngressKey: *catalog-key
       Logistic__Url: http://logistic:8080/
       Logistic__IngressKey: *logistic-key
     ports:
@@ -213,8 +216,27 @@ services:
       <<: *api-environment
       ConnectionStrings__Warehouse: 'Host=db;Database=begunok_warehouse;Username=begunok;Password="${BEGUNOK_DB_PASSWORD:-begunok-local}"'
       Swagger__Enabled: 'true'
+      Warehouse__CatalogIngressKey: *catalog-key
     ports:
       - "127.0.0.1:5103:8080"
+
+  orders-arm:
+    build:
+      context: .
+      dockerfile: Dockerfile.dotnet
+      args:
+        TEAM_DIR: src/BG.BegunOk.Orders
+        PROJECT_PATH: BG.BegunOk.Orders.Arm/BG.BegunOk.Orders.Arm.csproj
+    command: ["BG.BegunOk.Orders.Arm.dll"]
+    depends_on:
+      - auth
+      - orders
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+      Auth__Url: http://auth:8080/
+      Orders__Url: http://orders:8080/
+    ports:
+      - "127.0.0.1:5176:8080"
 
   warehouse-arm:
     build:

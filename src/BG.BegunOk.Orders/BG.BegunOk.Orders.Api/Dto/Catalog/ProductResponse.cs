@@ -1,11 +1,11 @@
-﻿using BG.BegunOk.Orders.Bll;
+﻿using BG.BegunOk.Orders.Bll.Models;
 
 namespace BG.BegunOk.Orders.Api.Dto.Catalog;
 
 /// <summary>
 /// Товар покупательского каталога.
 /// </summary>
-/// <param name="Id">Артикул товара.</param>
+/// <param name="Id">Идентификатор товара в каталоге.</param>
 /// <param name="Name">Название товара.</param>
 /// <param name="Category">Категория каталога.</param>
 /// <param name="Size">Фасовка товара.</param>

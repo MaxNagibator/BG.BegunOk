@@ -15,7 +15,9 @@ builder.Logging.AddJsonConsole();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(ConfigureSwagger);
 builder.Services.AddHttpContextAccessor();
-builder.Services.AddSingleton<Catalog>();
+builder.Services.AddSingleton<ICatalogRepository, PostgresCatalogRepository>();
+builder.Services.AddSingleton<PostgresCatalogOutbox>();
+builder.Services.AddScoped<CatalogService>();
 builder.Services.AddSingleton<PostgresOrderRepository>();
 builder.Services.AddSingleton<IOrderRepository>(services => services.GetRequiredService<PostgresOrderRepository>());
 builder.Services.AddSingleton<PostgresDeliveryOutbox>();
@@ -34,6 +36,18 @@ builder.Services.AddHttpClient("logistic", client =>
     client.Timeout = TimeSpan.FromSeconds(5);
 });
 builder.Services.AddHostedService<DeliveryOutbox>();
+if (builder.Configuration["Warehouse:CatalogIngressKey"] is { Length: > 0 } catalogKey)
+{
+    builder.Services.AddHttpClient("warehouse-catalog", ConfigureCatalogClient);
+    builder.Services.AddHostedService<CatalogOutboxWorker>();
+
+    void ConfigureCatalogClient(HttpClient client)
+    {
+        client.BaseAddress = new Uri(builder.Configuration["Warehouse:Url"] ?? "http://127.0.0.1:5103/");
+        client.DefaultRequestHeaders.Add("X-Catalog-Key", catalogKey);
+        client.Timeout = TimeSpan.FromSeconds(5);
+    }
+}
 builder.Services.AddHttpClient<WarehouseClient>(client =>
 {
     client.BaseAddress = new Uri(builder.Configuration["Warehouse:Url"] ?? "http://127.0.0.1:5103/");
@@ -52,6 +66,8 @@ builder.Services.AddAuthorization(options =>
         .RequireAssertion(context => Guid.TryParse(context.User.FindFirstValue("sub"), out _)));
     options.AddPolicy("orders.manage", policy => policy.RequireAuthenticatedUser()
         .RequireClaim("account_type", "employee").RequireClaim("permission", "orders.manage"));
+    options.AddPolicy("orders.catalog.manage", policy => policy.RequireAuthenticatedUser()
+        .RequireClaim("account_type", "employee").RequireClaim("permission", "orders.catalog.manage"));
 });
 
 var app = builder.Build();
@@ -71,6 +87,7 @@ if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Swagger
 app.UseAuthorization();
 app.MapHealthChecks("/healthz");
 app.MapCatalogController();
+app.MapStaffCatalogController();
 app.MapCustomerOrdersController();
 app.MapStaffOrdersController();
 app.Run(app.Configuration["urls"] ?? "http://127.0.0.1:5102");

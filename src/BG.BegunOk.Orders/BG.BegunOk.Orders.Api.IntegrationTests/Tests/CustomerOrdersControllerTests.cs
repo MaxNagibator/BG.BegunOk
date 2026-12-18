@@ -1,7 +1,7 @@
-﻿using BG.BegunOk.Orders.Api.IntegrationTests.Clients.Dto;
+﻿using BG.BegunOk.Orders.ApiClient.Dto;
 using System.Net;
 using System.Net.Http.Json;
-using BG.BegunOk.Orders.Api.IntegrationTests.Clients;
+using BG.BegunOk.Orders.ApiClient;
 using Xunit;
 
 namespace BG.BegunOk.Orders.Api.IntegrationTests.Tests;
@@ -72,6 +72,36 @@ public sealed class CustomerOrdersControllerTests(ApiFixture fixture)
         // Assert
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         Assert.Equal(id, (await response.Content.ReadFromJsonAsync<OrderResponse>())!.Id);
+    }
+
+    /// <summary>
+    /// Сохраняет историческую цену при повторе оформления после правки каталога.
+    /// </summary>
+    [Fact]
+    public async Task Checkout_RetryKeepsOriginalPriceTest()
+    {
+        // Arrange
+        using var customer = fixture.CreateClient("customer");
+        using var employee = fixture.CreateClient("employee", "orders.catalog.manage");
+        var api = new OrdersApiClient(customer).CustomerOrders;
+        var catalog = new OrdersApiClient(employee).StaffCatalog;
+        var dbApi = fixture.GetDbApi();
+        var product = dbApi.WithCatalogProduct();
+        await dbApi.SaveAsync();
+        var request = new CheckoutRequest(Guid.NewGuid(), "Улица Садовая, 15", [new CartLineRequest(product.Id, 1)], "mock");
+
+        // Act
+        using var original = await api.CheckoutAsync(request);
+        using var changed = await catalog.UpdateAsync(product.Id,
+            new UpdateProductRequest(product.Revision, product.Name, product.Category, product.Size, 200));
+        using var retry = await api.CheckoutAsync(request);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Created, original.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, changed.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, retry.StatusCode);
+        var order = (await retry.Content.ReadFromJsonAsync<OrderResponse>())!;
+        Assert.Equal(product.Price, Assert.Single(order.Items).UnitPrice);
     }
 
     /// <summary>

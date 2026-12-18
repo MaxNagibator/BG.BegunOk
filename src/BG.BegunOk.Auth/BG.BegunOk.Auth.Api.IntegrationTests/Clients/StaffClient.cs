@@ -19,9 +19,9 @@ public sealed class StaffClient(HttpClient client)
         return SendAsync(HttpMethod.Post, Route, new { email, password = "valid-test-password", permissions = new[] { "warehouse.manage" } });
     }
 
-    public Task<HttpResponseMessage> UpdatePermissionsAsync(Guid id)
+    public Task<HttpResponseMessage> UpdatePermissionsAsync(Guid id, string permission = "warehouse.manage")
     {
-        return SendAsync(HttpMethod.Put, $"{Route}/{id}/permissions", new { permissions = new[] { "warehouse.manage" } });
+        return SendAsync(HttpMethod.Put, $"{Route}/{id}/permissions", new { permissions = new[] { permission } });
     }
 
     public Task<HttpResponseMessage> UpdateStatusAsync(Guid id)

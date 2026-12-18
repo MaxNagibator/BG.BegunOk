@@ -1,0 +1,378 @@
+﻿@page "/"
+@inject IHttpClientFactory Clients
+@inject IJSRuntime JS
+
+<header class="top">
+    <a class="brand" href="/">Бегунок <span>Заказы</span></a>
+    @if (token is not null)
+    {
+        <button class="secondary" type="button" @onclick="SignOutAsync">Выйти</button>
+    }
+</header>
+<main>
+    @if (loadingSession)
+    {
+        <p role="status">Загружаем каталог…</p>
+    }
+    else if (token is null)
+    {
+        <section class="card login">
+            <h1>Вход сотрудника</h1>
+            <form @onsubmit="SignInAsync" @onsubmit:preventDefault>
+                <label>Логин или почта <input required autocomplete="username" @bind="login" /></label>
+                <label>Пароль <input required type="password" autocomplete="current-password" @bind="password" /></label>
+                <button disabled="@busy">Войти</button>
+            </form>
+            @if (message is not null)
+            {
+                <p class="error" role="alert">@message</p>
+            }
+        </section>
+    }
+    else
+    {
+        <div class="section-title">
+            <div><h1>Каталог товаров</h1><p>@products.Length товаров</p></div>
+            <div class="actions">
+                <button class="secondary" disabled="@busy" @onclick="RefreshAsync">Обновить</button>
+                <button disabled="@busy" @onclick="OpenCreateAsync">Добавить товар</button>
+            </div>
+        </div>
+        @if (message is not null)
+        {
+            <p class="error" role="alert">@message</p>
+        }
+        <section class="card table-wrap" aria-label="Товары">
+            <table>
+                <thead><tr><th>Товар</th><th>Артикул склада</th><th>Цена</th><th>Склад</th><th>Действия</th></tr></thead>
+                <tbody>
+                    @foreach (var product in products)
+                    {
+                        <tr @key="product.Id">
+                            <td><strong>@product.Name</strong><small>@product.Category · @product.Size</small></td>
+                            <td class="article">@product.Article</td>
+                            <td class="price">@product.Price ₽</td>
+                            <td><span class="@(product.WarehouseSyncPending ? "pending" : "synced")">
+                                @(product.WarehouseSyncPending ? "В очереди" : "Связан")
+                            </span></td>
+                            <td>
+                                <div class="actions">
+                                    <button class="secondary" disabled="@busy" @onclick="() => OpenEditAsync(product)">Изменить</button>
+                                    <button class="danger secondary" disabled="@busy" @onclick="() => OpenDeleteAsync(product)">Удалить</button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    @if (products.Length == 0)
+                    {
+                        <tr><td colspan="5">Каталог пуст.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+    }
+</main>
+
+<dialog @ref="editor" aria-labelledby="editor-title">
+    <h2 id="editor-title">@(selected is null ? "Новый товар" : "Редактирование товара")</h2>
+    <form @onsubmit="SaveAsync" @onsubmit:preventDefault>
+        <label>Артикул склада <input required maxlength="80" readonly="@(selected is not null)" @bind="article" /></label>
+        <label>Название <input required maxlength="160" @bind="name" /></label>
+        <div class="columns">
+            <label>Категория <input required maxlength="80" @bind="category" /></label>
+            <label>Фасовка <input required maxlength="80" @bind="size" /></label>
+        </div>
+        <label>Цена, ₽ <input type="number" required min="1" max="1000000" @bind="price" /></label>
+        @if (dialogMessage is not null)
+        {
+            <p class="error" role="alert">@dialogMessage</p>
+        }
+        <div class="actions dialog-actions">
+            <button type="button" class="secondary" disabled="@busy" @onclick="CloseEditorAsync">Отмена</button>
+            <button disabled="@busy">Сохранить</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog @ref="confirmation" aria-labelledby="delete-title">
+    <h2 id="delete-title">Удалить товар из каталога?</h2>
+    <p>«@selected?.Name» исчезнет из каталога покупателей. Карточка и остатки на складе сохранятся.</p>
+    @if (dialogMessage is not null)
+    {
+        <p class="error" role="alert">@dialogMessage</p>
+    }
+    <div class="actions dialog-actions">
+        <button class="secondary" disabled="@busy" @onclick="CloseConfirmationAsync">Отмена</button>
+        <button class="danger-button" disabled="@busy" @onclick="DeleteAsync">Удалить товар</button>
+    </div>
+</dialog>
+
+@code {
+    private ElementReference editor;
+    private ElementReference confirmation;
+    private StaffProductResponse[] products = [];
+    private StaffProductResponse? selected;
+    private string? token;
+    private string? message;
+    private string? dialogMessage;
+    private string login = "";
+    private string password = "";
+    private string article = "";
+    private string name = "";
+    private string category = "";
+    private string size = "";
+    private int price = 1;
+    private bool loadingSession = true;
+    private bool busy;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        try
+        {
+            token = await JS.InvokeAsync<string?>("ordersArm.restore");
+        }
+        catch (JSDisconnectedException)
+        {
+            return;
+        }
+        catch (JSException)
+        {
+            message = "Браузер не смог восстановить сессию.";
+        }
+        if (token is not null)
+            await RefreshAsync();
+
+        loadingSession = false;
+        StateHasChanged();
+    }
+
+    private async Task SignInAsync()
+    {
+        await RunAsync(SignInCoreAsync);
+    }
+
+    private async Task SignInCoreAsync()
+    {
+        try
+        {
+            using var auth = Clients.CreateClient("auth");
+            using var response = await auth.PostAsJsonAsync("/api/auth/login", new LoginRequest(login.Trim(), password));
+            if (!response.IsSuccessStatusCode)
+                throw new HttpRequestException(await ReadErrorAsync(response, "Проверьте логин и пароль."));
+
+            token = (await response.Content.ReadFromJsonAsync<LoginResponse>())?.AccessToken;
+            if (string.IsNullOrWhiteSpace(token))
+            {
+                token = null;
+                throw new HttpRequestException("Сервис авторизации не выдал токен.");
+            }
+
+            try
+            {
+                await LoadProductsAsync();
+            }
+            catch
+            {
+                token = null;
+                throw;
+            }
+
+            await CallBrowserAsync("ordersArm.save", token);
+        }
+        finally
+        {
+            password = "";
+        }
+    }
+
+    private async Task SignOutAsync()
+    {
+        token = null;
+        products = [];
+        selected = null;
+        await CallBrowserAsync("ordersArm.save", (string?)null);
+        await CloseEditorAsync();
+        await CloseConfirmationAsync();
+    }
+
+    private Task RefreshAsync()
+    {
+        return RunAsync(LoadProductsAsync);
+    }
+
+    private async Task LoadProductsAsync()
+    {
+        using var http = CreateOrdersClient();
+        using var response = await new OrdersApiClient(http).StaffCatalog.GetAsync();
+        await EnsureOrdersSuccessAsync(response);
+        products = await response.Content.ReadFromJsonAsync<StaffProductResponse[]>() ?? [];
+    }
+
+    private HttpClient CreateOrdersClient()
+    {
+        var client = Clients.CreateClient("orders");
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return client;
+    }
+
+    private Task OpenCreateAsync()
+    {
+        return OpenEditorAsync(null);
+    }
+
+    private Task OpenEditAsync(StaffProductResponse product)
+    {
+        return OpenEditorAsync(product);
+    }
+
+    private async Task OpenEditorAsync(StaffProductResponse? product)
+    {
+        selected = product;
+        article = product?.Article ?? "";
+        name = product?.Name ?? "";
+        category = product?.Category ?? "";
+        size = product?.Size ?? "";
+        price = product?.Price ?? 1;
+        dialogMessage = null;
+        await CallBrowserAsync("ordersArm.open", editor);
+    }
+
+    private async Task OpenDeleteAsync(StaffProductResponse product)
+    {
+        selected = product;
+        dialogMessage = null;
+        await CallBrowserAsync("ordersArm.open", confirmation);
+    }
+
+    private Task CloseEditorAsync()
+    {
+        return CallBrowserAsync("ordersArm.close", editor);
+    }
+
+    private Task CloseConfirmationAsync()
+    {
+        return CallBrowserAsync("ordersArm.close", confirmation);
+    }
+
+    private async Task CallBrowserAsync(string function, object? argument)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync(function, argument);
+        }
+        catch (JSDisconnectedException)
+        {
+            // The browser has already closed this circuit.
+        }
+        catch (JSException)
+        {
+            message = "Не удалось выполнить действие в браузере.";
+        }
+    }
+
+    private Task SaveAsync()
+    {
+        return RunAsync(SaveCoreAsync, inDialog: true);
+    }
+
+    private async Task SaveCoreAsync()
+    {
+        using var http = CreateOrdersClient();
+        var catalog = new OrdersApiClient(http).StaffCatalog;
+        using var response = selected is null
+            ? await catalog.CreateAsync(new CreateProductRequest(article, name, category, size, price))
+            : await catalog.UpdateAsync(selected.Id, new UpdateProductRequest(selected.Revision, name, category, size, price));
+        await EnsureOrdersSuccessAsync(response);
+        await CloseEditorAsync();
+        await ReloadAfterChangeAsync();
+    }
+
+    private Task DeleteAsync()
+    {
+        return RunAsync(DeleteCoreAsync, inDialog: true);
+    }
+
+    private async Task DeleteCoreAsync()
+    {
+        if (selected is null)
+            return;
+
+        using var http = CreateOrdersClient();
+        using var response = await new OrdersApiClient(http).StaffCatalog.DeleteAsync(selected.Id, selected.Revision);
+        await EnsureOrdersSuccessAsync(response);
+        await CloseConfirmationAsync();
+        await ReloadAfterChangeAsync();
+    }
+
+    private async Task ReloadAfterChangeAsync()
+    {
+        try
+        {
+            await LoadProductsAsync();
+        }
+        catch (Exception error) when (error is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+        {
+            message = "Изменение сохранено. Обновите список товаров.";
+        }
+    }
+
+    private async Task EnsureOrdersSuccessAsync(HttpResponseMessage response)
+    {
+        if (response.IsSuccessStatusCode)
+            return;
+        if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+        {
+            await SignOutAsync();
+            throw new HttpRequestException(response.StatusCode == HttpStatusCode.Forbidden
+                ? "Для входа нужно право orders.catalog.manage." : "Сессия истекла. Войдите снова.");
+        }
+
+        throw new HttpRequestException(await ReadErrorAsync(response, "API заказов временно недоступен."));
+    }
+
+    private static async Task<string> ReadErrorAsync(HttpResponseMessage response, string fallback)
+    {
+        if (response.Content.Headers.ContentType?.MediaType == "application/json")
+        {
+            try
+            {
+                var error = await response.Content.ReadFromJsonAsync<ErrorResponse>();
+                return error?.Message ?? fallback;
+            }
+            catch (System.Text.Json.JsonException)
+            {
+                return fallback;
+            }
+        }
+        return fallback;
+    }
+
+    private async Task RunAsync(Func<Task> action, bool inDialog = false)
+    {
+        if (busy)
+            return;
+
+        busy = true;
+        message = dialogMessage = null;
+        try
+        {
+            await action();
+        }
+        catch (Exception error) when (error is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+        {
+            var text = error is HttpRequestException { StatusCode: null } && error.InnerException is null
+                ? error.Message : "Сервис временно недоступен. Попробуйте ещё раз.";
+            if (inDialog && token is not null)
+                dialogMessage = text;
+            else
+                message = text;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

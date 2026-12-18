@@ -10,4 +10,5 @@
     <include file="migrations/20261214_1200_add_employee_login.sql" relativeToChangelogFile="true" />
     <include file="migrations/20261214_2225_add_disabled_account.sql" relativeToChangelogFile="true" />
     <include file="migrations/20261214_2240_add_employee_name_parts.sql" relativeToChangelogFile="true" />
+    <include file="migrations/20261218_2240_add_orders_catalog_permission.sql" relativeToChangelogFile="true" />
 </databaseChangeLog>

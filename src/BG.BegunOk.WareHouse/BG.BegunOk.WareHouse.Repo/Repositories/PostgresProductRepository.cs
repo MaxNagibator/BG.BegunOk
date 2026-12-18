@@ -37,6 +37,17 @@ public sealed class PostgresProductRepository(NpgsqlConnection connection, Npgsq
             """, new { id, name }, transaction) != 0;
     }
 
+    public void SyncCatalogProduct(string article, string name, long revision)
+    {
+        connection.Execute("""
+            INSERT INTO public.products (article, name, available, catalog_revision)
+            VALUES (@article, @name, 0, @revision)
+            ON CONFLICT (article) DO UPDATE SET name = EXCLUDED.name,
+                catalog_revision = EXCLUDED.catalog_revision, is_deleted = false
+            WHERE products.catalog_revision < EXCLUDED.catalog_revision
+            """, new { article, name, revision }, transaction);
+    }
+
     public bool UpdateProduct(Guid id, string name)
     {
         return connection.Execute("UPDATE public.products SET name = @name WHERE id = @id AND NOT is_deleted",

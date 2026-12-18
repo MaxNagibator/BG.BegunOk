@@ -8,6 +8,8 @@ namespace BG.BegunOk.WareHouse.Api.IntegrationTests;
 public sealed class WarehouseApiFactory(string connectionString, string signingKey, RequestLogProvider logs)
     : WebApplicationFactory<RequestLoggingMiddleware>
 {
+    public const string CatalogKey = "warehouse-integration-catalog-key";
+
     protected override IHost CreateHost(IHostBuilder builder)
     {
         builder.ConfigureHostConfiguration(ConfigureTestSettings);
@@ -26,6 +28,7 @@ public sealed class WarehouseApiFactory(string connectionString, string signingK
         {
             ["ConnectionStrings:Warehouse"] = connectionString,
             ["Auth:SigningKey"] = signingKey,
+            ["Warehouse:CatalogIngressKey"] = CatalogKey,
             ["Swagger:Enabled"] = "true"
         });
     }

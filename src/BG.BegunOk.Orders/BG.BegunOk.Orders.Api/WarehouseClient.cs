@@ -5,7 +5,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 internal sealed class WarehouseClient(HttpClient client, IHttpContextAccessor contextAccessor) : IHealthCheck, IWarehouse
 {
-    public async Task<AllocationResult> AllocateAsync(Order order, bool checkout, CancellationToken cancellationToken)
+    public async Task<AllocationResult> AllocateAsync(Order order, IReadOnlyDictionary<string, int> articles, bool checkout, CancellationToken cancellationToken)
     {
         try
         {
@@ -13,7 +13,7 @@ internal sealed class WarehouseClient(HttpClient client, IHttpContextAccessor co
             {
                 Content = JsonContent.Create(new
                 {
-                    Items = order.Items.ToDictionary(item => item.ProductId, item => item.Quantity),
+                    Items = articles,
                     Checkout = checkout
                 })
             };

@@ -72,6 +72,7 @@ SuppliersController.MapRoutes(warehouse);
 SupplierMovementsController.MapRoutes(warehouse);
 AllocationsController.MapReadRoutes(warehouse);
 AllocationsController.MapRoutes(app);
+CatalogSyncController.MapRoutes(app);
 app.Run(app.Configuration["urls"] ?? "http://127.0.0.1:5103");
 
 Npgsql.NpgsqlDataSource CreateDataSource(IServiceProvider services)

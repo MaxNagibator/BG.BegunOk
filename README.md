@@ -170,11 +170,17 @@ npm run dev
 
 ## Пользователи и права
 
+АРМ заказов на Blazor доступно на [127.0.0.1:5176](http://127.0.0.1:5176). Сотрудник с правом `orders.catalog.manage` может добавлять товары, редактировать цены и удалять позиции из покупательского каталога. АРМ и интеграционные тесты используют отдельный проект `BG.BegunOk.Orders.ApiClient`.
+
+Liquibase переносит восемь исходных товаров в `public.catalog_products` с сохранением идентификаторов. Связь со складом идёт по уникальному артикулу, в том числе по штрихкоду, если он используется как артикул. При создании и изменении Orders записывает версию карточки в `public.catalog_outbox` в той же операции, что и изменение каталога. Склад создаёт или обновляет карточку по артикулу и применяет только более новые версии. Ключ внутреннего API задаётся через `BEGUNOK_CATALOG_KEY` в Compose. Цена хранится в заказах. Удаление скрывает позицию в каталоге и сохраняет карточку и остатки склада.
+
 АРМ кладовщика открывается на [127.0.0.1:5174](http://127.0.0.1:5174) после запуска Compose. Войдите сотрудником с правом `warehouse.manage`. В АРМ доступны остатки, резервы, списания, карточки товаров и поставщиков, а также журнал погрузки и разгрузки.
+
+Право `orders.catalog.manage` назначается отдельно через кадровое АРМ. После назначения сотруднику нужно заново войти, чтобы получить токен с новым правом.
 
 Кадровое АРМ доступно на [127.0.0.1:5175](http://127.0.0.1:5175). В нём можно создавать учётки сотрудников и менять права на склад и заказы. Права включаются в токен при входе, срок действия токена — один час.
 
-Для локальной проверки обоих АРМ один раз создайте администратора командой:
+Для локальной проверки АРМ один раз создайте администратора командой:
 
 ```powershell
 docker compose exec auth dotnet BG.BegunOk.Auth.Api.dll create-local-admin
@@ -189,7 +195,7 @@ docker compose exec auth dotnet BG.BegunOk.Auth.Api.dll create-local-admin
 ```powershell
 $env:Auth__EmployeePassword = [System.Net.NetworkCredential]::new('', (Read-Host 'Пароль сотрудника' -AsSecureString)).Password
 try {
-    docker compose exec -e Auth__EmployeePassword auth dotnet BG.BegunOk.Auth.Api.dll create-employee staff@example.com orders.manage warehouse.manage
+    docker compose exec -e Auth__EmployeePassword auth dotnet BG.BegunOk.Auth.Api.dll create-employee staff@example.com orders.manage orders.catalog.manage warehouse.manage
 } finally {
     Remove-Item Env:Auth__EmployeePassword
 }
@@ -199,7 +205,7 @@ try {
 
 ```powershell
 # Перед вызовом задайте Auth__EmployeePassword через защищённое окружение.
-dotnet run --project src/BG.BegunOk.Auth/BG.BegunOk.Auth.Api -- create-employee staff@example.com orders.manage warehouse.manage
+dotnet run --project src/BG.BegunOk.Auth/BG.BegunOk.Auth.Api -- create-employee staff@example.com orders.manage orders.catalog.manage warehouse.manage
 ```
 
 Укажите только нужные права. Команда создаёт новый аккаунт с уникальным email. Сотрудник входит через общий `/api/auth/login`. JWT содержит `account_type` и выданные права в `permission`. После изменения прав уже выданный JWT действует до истечения срока.
@@ -207,6 +213,7 @@ dotnet run --project src/BG.BegunOk.Auth/BG.BegunOk.Auth.Api -- create-employee 
 | Право | Что доступно сейчас |
 | --- | --- |
 | `orders.manage` | Просмотр всех заказов и смена их статуса через API сотрудников |
+| `orders.catalog.manage` | Управление товарами и ценами каталога заказов |
 | `warehouse.manage` | Управление карточками склада, погрузка, разгрузка и просмотр остатков |
 
 ## API

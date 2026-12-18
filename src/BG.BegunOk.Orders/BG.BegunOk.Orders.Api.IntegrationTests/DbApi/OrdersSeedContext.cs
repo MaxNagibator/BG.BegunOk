@@ -10,6 +10,19 @@ public sealed class OrdersSeedContext(DbContextOptions<OrdersSeedContext> option
 {
     protected override void OnModelCreating(ModelBuilder model)
     {
+        var catalog = model.Entity<CatalogProductTestEntity>();
+        catalog.ToTable("catalog_products", "public");
+        catalog.HasKey(product => product.Id);
+        catalog.Property(product => product.Id).HasColumnName("id").ValueGeneratedNever();
+        catalog.Property(product => product.Article).HasColumnName("article");
+        catalog.Property(product => product.Name).HasColumnName("name");
+        catalog.Property(product => product.Category).HasColumnName("category");
+        catalog.Property(product => product.Size).HasColumnName("size");
+        catalog.Property(product => product.Price).HasColumnName("price");
+        catalog.Property(product => product.Icon).HasColumnName("icon");
+        catalog.Property(product => product.Color).HasColumnName("color");
+        catalog.Property(product => product.Revision).HasColumnName("revision");
+
         var order = model.Entity<OrderTestEntity>();
         order.ToTable("orders", "public");
         order.HasKey(nameof(OrderTestEntity.CustomerId), nameof(OrderTestEntity.Id));

@@ -6,6 +6,7 @@ const employeesPath = "/api/staff/employees";
 const sessionKey = "begunok.staff.accessToken";
 const permissions = [
   ["orders.manage", "Управление заказами"],
+  ["orders.catalog.manage", "Управление каталогом заказов"],
   ["warehouse.manage", "Управление складом"]
 ];
 

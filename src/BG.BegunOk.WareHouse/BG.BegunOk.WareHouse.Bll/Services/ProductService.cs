@@ -15,6 +15,16 @@ public sealed class ProductService(UnitOfWorkFactory unitOfWorkFactory, Postgres
             throw new BusinessConflictException("Карточка с таким артикулом уже существует.");
     }
 
+    /// <summary>
+    /// Применяет новую версию карточки каталога, сохраняя складские остатки.
+    /// </summary>
+    public void SyncCatalogProduct(string article, string name, long revision)
+    {
+        using var unitOfWork = unitOfWorkFactory.BeginTransaction();
+        unitOfWork.Products.SyncCatalogProduct(article, name, revision);
+        unitOfWork.Commit();
+    }
+
     public void UpdateProduct(Guid id, string name)
     {
         using var unitOfWork = unitOfWorkFactory.BeginTransaction();

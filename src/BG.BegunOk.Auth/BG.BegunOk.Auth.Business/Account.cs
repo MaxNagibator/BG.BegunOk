@@ -21,7 +21,12 @@ public sealed record EmployeeName(string? LastName, string? FirstName, string? M
 public static class EmployeePermissions
 {
     public const string Orders = "orders.manage";
+    /// <summary>
+    /// Разрешает управление товарами и ценами каталога заказов.
+    /// </summary>
+    public const string OrdersCatalog = "orders.catalog.manage";
+
     public const string Warehouse = "warehouse.manage";
 
-    public static bool IsSupported(string permission) => permission is Orders or Warehouse;
+    public static bool IsSupported(string permission) => permission is Orders or OrdersCatalog or Warehouse;
 }

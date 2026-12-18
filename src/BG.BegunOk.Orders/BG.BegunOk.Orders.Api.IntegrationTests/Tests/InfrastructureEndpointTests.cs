@@ -1,6 +1,6 @@
 ﻿using System.Net;
 using System.Text.Json;
-using BG.BegunOk.Orders.Api.IntegrationTests.Clients;
+using BG.BegunOk.Orders.ApiClient;
 using Xunit;
 
 namespace BG.BegunOk.Orders.Api.IntegrationTests.Tests;

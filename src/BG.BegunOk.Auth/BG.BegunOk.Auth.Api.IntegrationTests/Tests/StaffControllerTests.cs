@@ -44,11 +44,21 @@ public sealed class StaffControllerTests(ApiFixture fixture)
     [Fact]
     public async Task UpdatePermissions_SavesPermissionsTest()
     {
+        // Arrange
         using var http = fixture.CreateClient("employee", "staff.manage");
         var api = new StaffClient(http);
         await fixture.Database.WithEmployee(out var id).SaveAsync();
-        using var response = await api.UpdatePermissionsAsync(id);
+
+        // Act
+        using var response = await api.UpdatePermissionsAsync(id, "orders.catalog.manage");
+
+        // Assert
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        using var list = await api.GetAsync();
+        var employee = Assert.Single((await list.Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray(),
+            item => item.GetProperty("id").GetGuid() == id);
+        Assert.Contains(employee.GetProperty("permissions").EnumerateArray(),
+            permission => permission.GetString() == "orders.catalog.manage");
     }
 
     /// <summary>

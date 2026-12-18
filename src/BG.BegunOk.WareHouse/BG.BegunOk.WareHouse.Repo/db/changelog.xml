@@ -7,4 +7,5 @@
     <include file="migrations/20261214_2245_normalize_warehouse_inventory.sql" relativeToChangelogFile="true" />
     <include file="migrations/20261215_0000_add_product_soft_delete.sql" relativeToChangelogFile="true" />
     <include file="migrations/20261215_0001_add_product_uuid.sql" relativeToChangelogFile="true" />
+    <include file="migrations/20261218_2230_add_catalog_revision.sql" relativeToChangelogFile="true" />
 </databaseChangeLog>

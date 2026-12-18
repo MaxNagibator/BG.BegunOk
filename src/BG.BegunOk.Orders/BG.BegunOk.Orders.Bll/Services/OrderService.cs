@@ -2,7 +2,7 @@
 
 namespace BG.BegunOk.Orders.Bll.Services;
 
-public sealed class OrderService(Catalog catalog, IOrderRepository orders, IWarehouse warehouse)
+public sealed class OrderService(ICatalogRepository catalog, IOrderRepository orders, IWarehouse warehouse)
 {
     public async Task<OrderOperation> AllocateAsync(CheckoutCommand request, Guid customerId, bool checkout,
         CancellationToken cancellationToken)
@@ -13,49 +13,64 @@ public sealed class OrderService(Catalog catalog, IOrderRepository orders, IWare
             throw new BusinessInvalidInputException("Выберите способ оплаты.");
 
         if (request.RequestId == Guid.Empty || address is not { Length: >= 5 and <= 240 } ||
-            request.Items is not { Length: > 0 } || request.Items.Length > Catalog.Products.Count)
+            request.Items is not { Length: > 0 and <= 100 })
             throw new BusinessInvalidInputException("Проверьте адрес доставки и корзину.");
 
-        var items = new List<OrderItem>();
-        var seen = new HashSet<string>();
+        var quantities = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (var line in request.Items)
         {
-            if (line?.ProductId is null || line.Quantity is < 1 or > 20 ||
-                !seen.Add(line.ProductId) || catalog.Get(line.ProductId) is not { } product)
+            if (line?.ProductId is not { Length: > 0 and <= 80 } || line.Quantity is < 1 or > 20 ||
+                !quantities.TryAdd(line.ProductId, line.Quantity))
                 throw new BusinessInvalidInputException("Проверьте товары и количество в корзине.");
+        }
 
-            items.Add(new OrderItem(product.Id, product.Name, product.Price, line.Quantity));
+        var saved = await orders.FindAsync(customerId, request.RequestId, cancellationToken);
+        if (saved is not null)
+            return ExistingOrder(saved, address, paymentMethod, quantities, checkout);
+
+        var products = await catalog.GetProductsAsync(quantities.Keys.ToArray(), cancellationToken);
+        if (products.Length != quantities.Count)
+            throw new BusinessInvalidInputException("Один из товаров больше недоступен.");
+
+        var items = new List<OrderItem>();
+        var articles = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var product in products)
+        {
+            var quantity = quantities[product.Id];
+            items.Add(new OrderItem(product.Id, product.Name, product.Price, quantity));
+            articles.Add(product.Article, quantity);
         }
 
         var sortedItems = items.OrderBy(item => item.ProductId, StringComparer.Ordinal).ToArray();
         var candidate = new Order(request.RequestId, customerId, address, sortedItems,
             items.Sum(item => item.UnitPrice * item.Quantity), DateTimeOffset.UtcNow, PaymentMethod: paymentMethod);
-        var order = await orders.FindAsync(candidate.CustomerId, candidate.Id, cancellationToken);
-        if (order is null)
-        {
-            var result = await warehouse.AllocateAsync(candidate, checkout, cancellationToken);
-            if (result == AllocationResult.Conflict)
-                throw new BusinessConflictException("Товара недостаточно или состав резерва уже изменился.");
-            if (result != AllocationResult.Allocated)
-                throw new BusinessUnavailableException("Склад временно недоступен.");
-            if (!checkout)
-                return new(OrderOutcome.Reserved);
+        var result = await warehouse.AllocateAsync(candidate, articles, checkout, cancellationToken);
+        if (result == AllocationResult.Conflict)
+            throw new BusinessConflictException("Товара недостаточно или состав резерва уже изменился.");
+        if (result != AllocationResult.Allocated)
+            throw new BusinessUnavailableException("Склад временно недоступен.");
+        if (!checkout)
+            return new(OrderOutcome.Reserved);
 
-            order = await orders.TryAddAsync(candidate, cancellationToken)
-                ? candidate
-                : await orders.FindAsync(candidate.CustomerId, candidate.Id, cancellationToken)
-                    ?? throw new InvalidOperationException("The existing order could not be loaded.");
-        }
+        if (await orders.TryAddAsync(candidate, cancellationToken))
+            return new(OrderOutcome.Created, candidate);
 
-        var savedLines = order.Items.Select(item => (item.ProductId, item.UnitPrice, item.Quantity));
-        var requestedLines = sortedItems.Select(item => (item.ProductId, item.UnitPrice, item.Quantity));
-        if (order.Address != address || order.PaymentMethod != paymentMethod || !savedLines.SequenceEqual(requestedLines))
+        saved = await orders.FindAsync(customerId, request.RequestId, cancellationToken)
+            ?? throw new InvalidOperationException("The existing order could not be loaded.");
+        return ExistingOrder(saved, address, paymentMethod, quantities, checkout);
+    }
+
+    private static OrderOperation ExistingOrder(Order saved, string address, string paymentMethod,
+        IReadOnlyDictionary<string, int> quantities, bool checkout)
+    {
+        if (saved.Address != address || saved.PaymentMethod != paymentMethod ||
+            saved.Items.Length != quantities.Count || saved.Items.Any(item =>
+                !quantities.TryGetValue(item.ProductId, out var quantity) || item.Quantity != quantity))
             throw new BusinessConflictException("Этот идентификатор уже использован для другого заказа.");
 
-        if (!checkout) throw new BusinessConflictException("Заказ уже оформлен.");
+        if (!checkout)
+            throw new BusinessConflictException("Заказ уже оформлен.");
 
-        return ReferenceEquals(order, candidate)
-            ? new(OrderOutcome.Created, order)
-            : new(OrderOutcome.Found, order);
+        return new(OrderOutcome.Found, saved);
     }
 }

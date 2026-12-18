@@ -1,7 +1,7 @@
-﻿using BG.BegunOk.Orders.Api.IntegrationTests.Clients.Dto;
+﻿using BG.BegunOk.Orders.ApiClient.Dto;
 using System.Net;
 using System.Net.Http.Json;
-using BG.BegunOk.Orders.Api.IntegrationTests.Clients;
+using BG.BegunOk.Orders.ApiClient;
 using Xunit;
 
 namespace BG.BegunOk.Orders.Api.IntegrationTests.Tests;

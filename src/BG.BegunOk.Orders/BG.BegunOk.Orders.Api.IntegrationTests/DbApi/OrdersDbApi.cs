@@ -25,6 +25,13 @@ public sealed class OrdersDbApi(DbContextOptions<OrdersSeedContext> options)
         return order;
     }
 
+    public CatalogProductTestEntity WithCatalogProduct()
+    {
+        var product = new CatalogProductTestEntity(Guid.NewGuid().ToString(), Guid.NewGuid().ToString("N"));
+        entities.Add(product);
+        return product;
+    }
+
     public async Task SaveAsync()
     {
         await using var context = new OrdersSeedContext(options);

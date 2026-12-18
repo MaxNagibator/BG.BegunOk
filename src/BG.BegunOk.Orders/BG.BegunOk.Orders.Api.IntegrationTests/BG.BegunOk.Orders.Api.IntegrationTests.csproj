@@ -16,6 +16,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../BG.BegunOk.Orders.Api/BG.BegunOk.Orders.Api.csproj" />
+    <ProjectReference Include="../BG.BegunOk.Orders.ApiClient/BG.BegunOk.Orders.ApiClient.csproj" />
     <None Include="../BG.BegunOk.Orders.Repo/db/changelog.xml" Link="db/changelog.xml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../BG.BegunOk.Orders.Repo/db/migrations/*.sql"
           Link="db/migrations/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
