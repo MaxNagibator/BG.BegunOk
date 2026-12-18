@@ -1,18 +1,26 @@
+﻿using BG.BegunOk.Orders.Api;
 using BG.BegunOk.Orders.Bll;
 using System.Net;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
-internal sealed class WarehouseClient(HttpClient client) : IHealthCheck, IWarehouse
+internal sealed class WarehouseClient(HttpClient client, IHttpContextAccessor contextAccessor) : IHealthCheck, IWarehouse
 {
     public async Task<AllocationResult> AllocateAsync(Order order, bool checkout, CancellationToken cancellationToken)
     {
         try
         {
-            using var response = await client.PutAsJsonAsync($"stock/{order.CustomerId}/{order.Id}", new
+            using var request = new HttpRequestMessage(HttpMethod.Put, $"stock/{order.CustomerId}/{order.Id}")
             {
-                Items = order.Items.ToDictionary(item => item.ProductId, item => item.Quantity),
-                Checkout = checkout
-            }, cancellationToken);
+                Content = JsonContent.Create(new
+                {
+                    Items = order.Items.ToDictionary(item => item.ProductId, item => item.Quantity),
+                    Checkout = checkout
+                })
+            };
+            if (contextAccessor.HttpContext?.TraceIdentifier is { } correlationId)
+                request.Headers.Add(RequestLoggingMiddleware.CorrelationHeader, correlationId);
+
+            using var response = await client.SendAsync(request, cancellationToken);
             return response.StatusCode switch
             {
                 HttpStatusCode.NoContent => AllocationResult.Allocated,

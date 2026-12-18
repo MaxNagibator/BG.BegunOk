@@ -1,13 +1,20 @@
-﻿using BG.BegunOk.Orders.Bll.Services;
+﻿using BG.BegunOk.Orders.Api;
+using Microsoft.OpenApi;
+using Swashbuckle.AspNetCore.SwaggerGen;
+using BG.BegunOk.Orders.Bll.Services;
 using BG.BegunOk.Orders.Api.Controllers;
 using BG.BegunOk.Orders.Bll;
-using BG.BegunOk.Orders.Repo;
+using BG.BegunOk.Orders.Repo.Repositories;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);
 var tokens = new AccessTokens(builder.Configuration);
+builder.Logging.AddJsonConsole();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(ConfigureSwagger);
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<Catalog>();
 builder.Services.AddSingleton<PostgresOrderRepository>();
 builder.Services.AddSingleton<IOrderRepository>(services => services.GetRequiredService<PostgresOrderRepository>());
@@ -49,11 +56,36 @@ builder.Services.AddAuthorization(options =>
 
 var app = builder.Build();
 app.UseAuthentication();
+app.UseMiddleware<RequestLoggingMiddleware>();
+app.UseExceptionHandler(new ExceptionHandlerOptions
+{
+    ExceptionHandler = BusinessExceptionHandler.OnExceptionHandler,
+    AllowStatusCode404Response = true
+});
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Swagger:Enabled"))
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+
 app.UseAuthorization();
 app.MapHealthChecks("/healthz");
 app.MapCatalogController();
 app.MapCustomerOrdersController();
 app.MapStaffOrdersController();
 app.Run(app.Configuration["urls"] ?? "http://127.0.0.1:5102");
+
+static void ConfigureSwagger(SwaggerGenOptions options)
+{
+    options.SwaggerDoc("v1", new OpenApiInfo { Title = "API заказов Бегунок", Version = "v1" });
+    options.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, "BG.BegunOk.Orders.Api.xml"));
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT"
+    });
+    options.OperationFilter<SwaggerAuthorizationFilter>();
+}
 
 public partial class Program;

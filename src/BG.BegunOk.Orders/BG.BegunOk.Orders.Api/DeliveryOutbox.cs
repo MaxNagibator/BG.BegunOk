@@ -1,5 +1,5 @@
-using BG.BegunOk.Orders.Bll;
-using BG.BegunOk.Orders.Repo;
+﻿using BG.BegunOk.Orders.Bll;
+using BG.BegunOk.Orders.Repo.Repositories;
 
 internal sealed class DeliveryOutbox(PostgresDeliveryOutbox outbox, IHttpClientFactory clients,
     ILogger<DeliveryOutbox> logger) : BackgroundService

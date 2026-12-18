@@ -1,4 +1,4 @@
-using BG.BegunOk.Orders.Repo;
+﻿using BG.BegunOk.Orders.Repo.Repositories;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 internal sealed class OrdersHealthCheck(PostgresOrderRepository repository) : IHealthCheck

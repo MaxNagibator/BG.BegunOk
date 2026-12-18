@@ -176,6 +176,7 @@ services:
         condition: service_completed_successfully
     environment:
       <<: *api-environment
+      Swagger__Enabled: "true"
       ConnectionStrings__Orders: 'Host=db;Database=begunok_orders;Username=begunok;Password="${BEGUNOK_DB_PASSWORD:-begunok-local}"'
       Warehouse__Url: http://warehouse:8080/
       Logistic__Url: http://logistic:8080/

@@ -1,6 +1,6 @@
-﻿using System.Net;
+﻿using BG.BegunOk.Orders.Api.IntegrationTests.Clients.Dto;
+using System.Net;
 using System.Net.Http.Json;
-using System.Text.Json;
 using BG.BegunOk.Orders.Api.IntegrationTests.Clients;
 using Xunit;
 
@@ -18,12 +18,19 @@ public sealed class CustomerOrdersControllerTests(ApiFixture fixture)
     [Fact]
     public async Task Get_ReturnsCustomerOrdersTest()
     {
+        // Arrange
         using var http = fixture.CreateClient("customer");
-        var api = new CustomerOrdersClient(http);
-        await fixture.Database.WithOrder(fixture.UserId, out var id).SaveAsync();
+        var api = new OrdersApiClient(http).CustomerOrders;
+        var dbApi = fixture.GetDbApi();
+        var id = dbApi.WithOrder(fixture.UserId).Id;
+        await dbApi.SaveAsync();
+
+        // Act
         using var response = await api.GetAsync();
+
+        // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains((await response.Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray(), item => item.GetProperty("id").GetGuid() == id);
+        Assert.Contains((await response.Content.ReadFromJsonAsync<OrderResponse[]>())!, item => item.Id == id);
     }
 
     /// <summary>
@@ -32,12 +39,19 @@ public sealed class CustomerOrdersControllerTests(ApiFixture fixture)
     [Fact]
     public async Task GetById_ReturnsCustomerOrderTest()
     {
+        // Arrange
         using var http = fixture.CreateClient("customer");
-        var api = new CustomerOrdersClient(http);
-        await fixture.Database.WithOrder(fixture.UserId, out var id).SaveAsync();
+        var api = new OrdersApiClient(http).CustomerOrders;
+        var dbApi = fixture.GetDbApi();
+        var id = dbApi.WithOrder(fixture.UserId).Id;
+        await dbApi.SaveAsync();
+
+        // Act
         using var response = await api.GetAsync(id);
+
+        // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal(id, (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid());
+        Assert.Equal(id, (await response.Content.ReadFromJsonAsync<OrderResponse>())!.Id);
     }
 
     /// <summary>
@@ -46,12 +60,18 @@ public sealed class CustomerOrdersControllerTests(ApiFixture fixture)
     [Fact]
     public async Task Checkout_CreatesOrderTest()
     {
+        // Arrange
         using var http = fixture.CreateClient("customer");
-        var api = new CustomerOrdersClient(http);
+        var api = new OrdersApiClient(http).CustomerOrders;
         var id = Guid.NewGuid();
-        using var response = await api.CheckoutAsync(id);
+        var request = new CheckoutRequest(id, "Улица Садовая, 15", [new CartLineRequest("milk", 1)], "mock");
+
+        // Act
+        using var response = await api.CheckoutAsync(request);
+
+        // Assert
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        Assert.Equal(id, (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid());
+        Assert.Equal(id, (await response.Content.ReadFromJsonAsync<OrderResponse>())!.Id);
     }
 
     /// <summary>
@@ -60,9 +80,15 @@ public sealed class CustomerOrdersControllerTests(ApiFixture fixture)
     [Fact]
     public async Task Reserve_ReturnsNoContentTest()
     {
+        // Arrange
         using var http = fixture.CreateClient("customer");
-        var api = new CustomerOrdersClient(http);
-        using var response = await api.ReserveAsync(Guid.NewGuid());
+        var api = new OrdersApiClient(http).CustomerOrders;
+        var request = new CheckoutRequest(Guid.NewGuid(), "Улица Садовая, 15", [new CartLineRequest("milk", 1)], "mock");
+
+        // Act
+        using var response = await api.ReserveAsync(request);
+
+        // Assert
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 }

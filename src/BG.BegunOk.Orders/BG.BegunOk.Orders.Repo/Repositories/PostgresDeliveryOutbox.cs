@@ -1,8 +1,8 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using BG.BegunOk.Orders.Bll;
 using Npgsql;
 
-namespace BG.BegunOk.Orders.Repo;
+namespace BG.BegunOk.Orders.Repo.Repositories;
 
 public sealed class PostgresDeliveryOutbox(NpgsqlDataSource dataSource)
 {

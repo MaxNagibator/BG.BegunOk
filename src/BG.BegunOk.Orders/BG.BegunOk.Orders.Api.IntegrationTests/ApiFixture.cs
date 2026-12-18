@@ -1,4 +1,6 @@
-﻿using System.IdentityModel.Tokens.Jwt;
+﻿using BG.BegunOk.Orders.Api.IntegrationTests.DbApi;
+using Microsoft.EntityFrameworkCore;
+using System.IdentityModel.Tokens.Jwt;
 using System.Net.Http.Headers;
 using System.Security.Claims;
 using System.Security.Cryptography;
@@ -22,15 +24,19 @@ public sealed class ApiFixture : IAsyncLifetime
     private readonly byte[] key = RandomNumberGenerator.GetBytes(32);
     public const string InternalKey = "integration-test-key";
     public Guid UserId { get; } = Guid.NewGuid();
-    public TestDatabaseClient Database { get; private set; } = null!;
 
     public async Task InitializeAsync()
     {
         await postgres.StartAsync();
         dataSource = NpgsqlDataSource.Create(postgres.GetConnectionString());
         await ApplyMigrationsAsync(dataSource);
-        Database = new TestDatabaseClient(dataSource);
         factory = new ApiFactory(postgres.GetConnectionString(), Convert.ToBase64String(key));
+    }
+
+    public OrdersDbApi GetDbApi()
+    {
+        var source = dataSource ?? throw new InvalidOperationException("The test database is not initialized.");
+        return new OrdersDbApi(new DbContextOptionsBuilder<OrdersSeedContext>().UseNpgsql(source).Options);
     }
 
     public HttpClient CreateClient(string? accountType = null, string? permission = null)

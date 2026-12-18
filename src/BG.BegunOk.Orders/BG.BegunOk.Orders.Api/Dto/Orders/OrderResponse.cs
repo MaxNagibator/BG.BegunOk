@@ -2,10 +2,23 @@
 
 namespace BG.BegunOk.Orders.Api.Dto.Orders;
 
-public sealed record OrderResponse(Guid Id, string Address, OrderItem[] Items, int Total,
+/// <summary>
+/// Оформленный заказ покупателя.
+/// </summary>
+/// <param name="Id">Идентификатор заказа.</param>
+/// <param name="Address">Адрес доставки.</param>
+/// <param name="Items">Позиции заказа.</param>
+/// <param name="Total">Общая стоимость заказа.</param>
+/// <param name="CreatedAt">Время оформления.</param>
+/// <param name="Status">Статус исполнения.</param>
+/// <param name="PaymentStatus">Статус оплаты.</param>
+/// <param name="PaymentMethod">Способ оплаты.</param>
+public sealed record OrderResponse(Guid Id, string Address, OrderItemResponse[] Items, int Total,
     DateTimeOffset CreatedAt, string Status, string PaymentStatus = "paid", string PaymentMethod = "mock")
 {
-    public static OrderResponse From(Order order) =>
-        new(order.Id, order.Address, order.Items, order.Total, order.CreatedAt, order.Status,
-            PaymentMethod: order.PaymentMethod);
+    public static OrderResponse From(Order order)
+    {
+        return new OrderResponse(order.Id, order.Address, Array.ConvertAll(order.Items, OrderItemResponse.From),
+            order.Total, order.CreatedAt, order.Status, PaymentMethod: order.PaymentMethod);
+    }
 }

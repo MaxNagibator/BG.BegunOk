@@ -1,6 +1,6 @@
-﻿using System.Net;
+﻿using BG.BegunOk.Orders.Api.IntegrationTests.Clients.Dto;
+using System.Net;
 using System.Net.Http.Json;
-using System.Text.Json;
 using BG.BegunOk.Orders.Api.IntegrationTests.Clients;
 using Xunit;
 
@@ -18,11 +18,16 @@ public sealed class CatalogControllerTests(ApiFixture fixture)
     [Fact]
     public async Task Get_ReturnsCatalogTest()
     {
+        // Arrange
         using var http = fixture.CreateClient();
-        var api = new CatalogClient(http);
+        var api = new OrdersApiClient(http).Catalog;
+
+        // Act
         using var response = await api.GetAsync();
+
+        // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.NotEmpty((await response.Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray());
+        Assert.NotEmpty((await response.Content.ReadFromJsonAsync<ProductResponse[]>())!);
     }
 
 }

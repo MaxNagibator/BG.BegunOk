@@ -1,8 +1,8 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using Npgsql;
 using BG.BegunOk.Orders.Bll;
 
-namespace BG.BegunOk.Orders.Repo;
+namespace BG.BegunOk.Orders.Repo.Repositories;
 
 public sealed class PostgresOrderRepository(NpgsqlDataSource dataSource) : IOrderRepository
 {
