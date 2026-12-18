@@ -1,4 +1,6 @@
-﻿using BG.BegunOk.Staff.Api;
+﻿using BG.BegunOk.Staff.Bll.Services;
+using BG.BegunOk.Staff.Api.Controllers;
+using BG.BegunOk.Staff.Api;
 using BG.BegunOk.Staff.Bll;
 using BG.BegunOk.Staff.Dal;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -17,5 +19,7 @@ builder.Services.AddHealthChecks().AddCheck<StaffHealthCheck>("postgresql", time
 
 var app = builder.Build();
 app.MapHealthChecks("/healthz");
-app.MapEmployees();
+app.MapEmployeesController();
 app.Run(app.Configuration["urls"] ?? "http://127.0.0.1:5106");
+
+public partial class Program;

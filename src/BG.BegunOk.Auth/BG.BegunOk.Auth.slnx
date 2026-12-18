@@ -2,4 +2,5 @@
   <Project Path="BG.BegunOk.Auth.Api/BG.BegunOk.Auth.Api.csproj" />
   <Project Path="BG.BegunOk.Auth.Business/BG.BegunOk.Auth.Business.csproj" />
   <Project Path="BG.BegunOk.Auth.Repo/BG.BegunOk.Auth.Repo.csproj" />
+  <Project Path="BG.BegunOk.Auth.Api.IntegrationTests/BG.BegunOk.Auth.Api.IntegrationTests.csproj" />
 </Solution>

@@ -3,4 +3,5 @@
   <Project Path="BG.BegunOk.Customers.Bll/BG.BegunOk.Customers.Bll.csproj" />
   <Project Path="BG.BegunOk.Customers.Dal/BG.BegunOk.Customers.Dal.csproj" />
   <Project Path="BG.BegunOk.Customers.Dal.IntegrationTests/BG.BegunOk.Customers.Dal.IntegrationTests.csproj" />
+  <Project Path="BG.BegunOk.Customers.Api.IntegrationTests/BG.BegunOk.Customers.Api.IntegrationTests.csproj" />
 </Solution>

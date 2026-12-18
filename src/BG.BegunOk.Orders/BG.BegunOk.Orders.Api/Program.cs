@@ -1,3 +1,5 @@
+﻿using BG.BegunOk.Orders.Bll.Services;
+using BG.BegunOk.Orders.Api.Controllers;
 using BG.BegunOk.Orders.Bll;
 using BG.BegunOk.Orders.Repo;
 using System.Security.Claims;
@@ -11,6 +13,7 @@ builder.Services.AddSingleton<PostgresOrderRepository>();
 builder.Services.AddSingleton<IOrderRepository>(services => services.GetRequiredService<PostgresOrderRepository>());
 builder.Services.AddSingleton<PostgresDeliveryOutbox>();
 builder.Services.AddScoped<OrderService>();
+builder.Services.AddScoped<OrderManagementService>();
 builder.Services.AddScoped<IWarehouse>(services => services.GetRequiredService<WarehouseClient>());
 var connectionString = builder.Configuration.GetConnectionString("Orders")
     ?? throw new InvalidOperationException("Set ConnectionStrings__Orders.");
@@ -48,7 +51,9 @@ var app = builder.Build();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapHealthChecks("/healthz");
-app.MapCatalogEndpoints();
-app.MapCustomerOrderEndpoints();
-app.MapStaffOrderEndpoints();
+app.MapCatalogController();
+app.MapCustomerOrdersController();
+app.MapStaffOrdersController();
 app.Run(app.Configuration["urls"] ?? "http://127.0.0.1:5102");
+
+public partial class Program;

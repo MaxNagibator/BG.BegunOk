@@ -1,4 +1,5 @@
-﻿using BG.BegunOk.Auth.Business;
+﻿using BG.BegunOk.Auth.Business.Models;
+using BG.BegunOk.Auth.Business;
 using Dapper;
 using Npgsql;
 

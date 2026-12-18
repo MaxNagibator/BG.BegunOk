@@ -106,16 +106,26 @@ function setOptions(id, options) {
 
 function productRow({ id, article, name }) {
   const tr = editableRow([article, name || '—'], () => openEditor('product', { id, article, name }, 'Редактировать товар'))
+  return appendDeleteButton(tr, 'products/' + id, 'Удалить товар «' + (name || article) + '»?', 'Товар удалён.')
+}
+
+function supplierRow(supplier) {
+  const tr = editableRow([supplier.name, supplier.contact || '—'],
+    () => openEditor('supplier', supplier, 'Редактировать поставщика'))
+  return appendDeleteButton(tr, 'suppliers/' + supplier.id, 'Удалить поставщика «' + supplier.name + '»?', 'Поставщик удалён.')
+}
+
+function appendDeleteButton(tr, path, confirmation, success) {
   const button = document.createElement('button')
   button.type = 'button'
   button.className = 'secondary'
   button.textContent = 'Удалить'
   button.addEventListener('click', () => {
-    if (!window.confirm('Удалить товар «' + (name || article) + '»?')) return
+    if (!window.confirm(confirmation)) return
     run(button, async () => {
-      await api('warehouse/products/' + id, undefined, 'DELETE')
+      await api('warehouse/' + path, undefined, 'DELETE')
       await refresh()
-      notify('Товар удалён.')
+      notify(success)
     })
   })
   tr.lastElementChild.append(' ', button)
@@ -123,22 +133,25 @@ function productRow({ id, article, name }) {
 }
 
 async function refresh() {
-  const [{ balances, products }, productCards, suppliers, supplierMovements, movements] = await Promise.all([
+  const [balances, productCards, suppliers, supplierMovements, movements] = await Promise.all([
     api('warehouse/stock'),
     api('warehouse/products'),
     api('warehouse/suppliers'),
     api('warehouse/supplier-movements'),
     api('warehouse/allocations'),
   ])
-  const productLabel = id => Object.hasOwn(products, id) ? products[id] + ' (' + id + ')' : id
+  const productNames = new Map(productCards.map(({ article, name }) => [article, name]))
+  const productLabel = article => {
+    const name = productNames.get(article)
+    return name ? name + ' (' + article + ')' : article
+  }
   byId('balances').replaceChildren(...balances.map(item =>
     row([productLabel(item.productId), item.available, item.reserved, item.writtenOff])))
   const productOptions = productCards.map(({ article }) => [article, productLabel(article)])
   setOptions('movement-products', productOptions)
   setOptions('suppliers', suppliers.map(supplier => [supplier.id, supplier.name]))
   byId('product-list').replaceChildren(...productCards.map(productRow))
-  byId('supplier-list').replaceChildren(...suppliers.map(supplier =>
-    editableRow([supplier.name, supplier.contact || '—'], () => openEditor('supplier', supplier, 'Редактировать поставщика'))))
+  byId('supplier-list').replaceChildren(...suppliers.map(supplierRow))
   const supplierNames = new Map(suppliers.map(supplier => [supplier.id, supplier.name]))
   byId('supplier-movements').replaceChildren(...supplierMovements.map(item => row([
     new Date(item.at).toLocaleString('ru-RU'),
@@ -223,19 +236,19 @@ for (const [kind, path, success] of [
 
     const fields = Object.fromEntries(new FormData(form))
     if (form.elements.quantity) fields.quantity = Number(fields.quantity)
-    const method = kind === 'product' && form.dataset.recordId ? 'PUT' : 'POST'
+    const method = form.dataset.recordId ? 'PUT' : 'POST'
     if (kind === 'product' && method === 'PUT') {
       fields.id = form.dataset.recordId
       delete fields.article
     }
-    if (kind === 'supplier' && form.dataset.recordId) fields.id = form.dataset.recordId
+    const url = kind === 'supplier' && method === 'PUT' ? path + '/' + form.dataset.recordId : path
 
     submit.disabled = true
     cancel.disabled = true
     errorMessage.hidden = true
     notify('')
     try {
-      await api('warehouse/' + path, fields, method)
+      await api('warehouse/' + url, fields, method)
       dialog.close()
       await refresh()
       notify(success)

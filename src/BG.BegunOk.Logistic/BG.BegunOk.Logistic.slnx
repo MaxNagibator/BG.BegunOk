@@ -1,3 +1,6 @@
 ﻿<Solution>
   <Project Path="BG.BegunOk.Logistic.Api/BG.BegunOk.Logistic.Api.csproj" />
+  <Project Path="BG.BegunOk.Logistic.Bll/BG.BegunOk.Logistic.Bll.csproj" />
+  <Project Path="BG.BegunOk.Logistic.Repo/BG.BegunOk.Logistic.Repo.csproj" />
+  <Project Path="BG.BegunOk.Logistic.Api.IntegrationTests/BG.BegunOk.Logistic.Api.IntegrationTests.csproj" />
 </Solution>

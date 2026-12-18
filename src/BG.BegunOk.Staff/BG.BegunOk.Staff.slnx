@@ -7,4 +7,5 @@
     <File Path="../BG.BegunOk.Staff.Arm/arm.jsx" />
     <File Path="../BG.BegunOk.Staff.Arm/style.css" />
   </Folder>
+  <Project Path="BG.BegunOk.Staff.Api.IntegrationTests/BG.BegunOk.Staff.Api.IntegrationTests.csproj" />
 </Solution>

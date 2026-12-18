@@ -3,4 +3,5 @@
   <Project Path="BG.BegunOk.Orders.Bll/BG.BegunOk.Orders.Bll.csproj" />
   <Project Path="BG.BegunOk.Orders.Repo/BG.BegunOk.Orders.Repo.csproj" />
   <Project Path="../BG.BegunOk.Orders.UserPortal/BG.BegunOk.Orders.UserPortal.esproj" />
+  <Project Path="BG.BegunOk.Orders.Api.IntegrationTests/BG.BegunOk.Orders.Api.IntegrationTests.csproj" />
 </Solution>

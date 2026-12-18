@@ -139,7 +139,7 @@ services:
       LIQUIBASE_COMMAND_PASSWORD: "${BEGUNOK_DB_PASSWORD:-begunok-local}"
     command: ["--search-path=/liquibase/changelog", "update"]
     volumes:
-      - ./src/BG.BegunOk.Logistic/BG.BegunOk.Logistic.Api/db:/liquibase/changelog:ro
+      - ./src/BG.BegunOk.Logistic/BG.BegunOk.Logistic.Repo/db:/liquibase/changelog:ro
 
   logistic:
     build:
@@ -211,6 +211,9 @@ services:
     environment:
       <<: *api-environment
       ConnectionStrings__Warehouse: 'Host=db;Database=begunok_warehouse;Username=begunok;Password="${BEGUNOK_DB_PASSWORD:-begunok-local}"'
+      Swagger__Enabled: 'true'
+    ports:
+      - "127.0.0.1:5103:8080"
 
   warehouse-arm:
     build:

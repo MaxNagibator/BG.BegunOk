@@ -1,9 +1,9 @@
-﻿using BG.BegunOk.Customers.Bll;
+﻿using BG.BegunOk.Customers.Bll.Services;
+using BG.BegunOk.Customers.Api.Controllers;
+using BG.BegunOk.Customers.Bll;
 using BG.BegunOk.Customers.Dal;
 using BG.BegunOk.Customers.Api;
-using BG.BegunOk.Customers.Api.Endpoints;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -26,15 +26,7 @@ var app = builder.Build();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapHealthChecks("/healthz");
-app.MapAddressEndpoints();
+app.MapAddressesController();
 app.Run(app.Configuration["urls"] ?? "http://127.0.0.1:5105");
 
-internal sealed class CustomersHealthCheck(AddressRepository addresses) : IHealthCheck
-{
-    public async Task<HealthCheckResult> CheckHealthAsync(
-        HealthCheckContext context, CancellationToken cancellationToken)
-    {
-        await addresses.CheckSchemaAsync(cancellationToken);
-        return HealthCheckResult.Healthy();
-    }
-}
+public partial class Program;

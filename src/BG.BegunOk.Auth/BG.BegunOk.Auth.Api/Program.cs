@@ -1,6 +1,7 @@
+﻿using BG.BegunOk.Auth.Business.Services;
+using BG.BegunOk.Auth.Api.Controllers;
 using System.Threading.RateLimiting;
 using BG.BegunOk.Auth.Api;
-using BG.BegunOk.Auth.Api.Endpoints;
 using BG.BegunOk.Auth.Business;
 using BG.BegunOk.Auth.Repo;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -16,6 +17,7 @@ builder.Services.AddSingleton<PostgresAccountRepository>();
 builder.Services.AddSingleton<IAccountRepository>(services => services.GetRequiredService<PostgresAccountRepository>());
 builder.Services.AddSingleton<IPasswordHashes, PasswordHashes>();
 builder.Services.AddSingleton<AccountService>();
+builder.Services.AddSingleton<AccountDirectoryService>();
 builder.Services.AddHttpClient<EmployeeMail>(client => client.Timeout = TimeSpan.FromSeconds(3));
 builder.Services.AddSingleton<AccessTokens>();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
@@ -48,7 +50,9 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapHealthChecks("/healthz");
-app.MapAuthEndpoints();
-app.MapStaffEndpoints();
+app.MapAuthController();
+app.MapStaffController();
 await app.RunAsync(app.Configuration["urls"] ?? "http://127.0.0.1:5101");
 return 0;
+
+public partial class Program;
