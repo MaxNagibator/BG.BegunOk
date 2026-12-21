@@ -1,6 +1,9 @@
 ﻿using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 
 
 namespace BG.BegunOk.Logistic.Api.IntegrationTests;
@@ -11,6 +14,17 @@ public sealed class ApiFactory(string connectionString, string signingKey) : Web
     {
         builder.ConfigureHostConfiguration(ConfigureSettings);
         return base.CreateHost(builder);
+    }
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.ConfigureTestServices(ConfigureDirectory);
+    }
+
+    private static void ConfigureDirectory(IServiceCollection services)
+    {
+        services.AddTransient<CourierDirectoryHandler>();
+        services.AddHttpClient("auth").ConfigurePrimaryHttpMessageHandler<CourierDirectoryHandler>();
     }
 
     private void ConfigureSettings(IConfigurationBuilder configuration)

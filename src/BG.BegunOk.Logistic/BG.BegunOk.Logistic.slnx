@@ -3,4 +3,16 @@
   <Project Path="BG.BegunOk.Logistic.Bll/BG.BegunOk.Logistic.Bll.csproj" />
   <Project Path="BG.BegunOk.Logistic.Repo/BG.BegunOk.Logistic.Repo.csproj" />
   <Project Path="BG.BegunOk.Logistic.Api.IntegrationTests/BG.BegunOk.Logistic.Api.IntegrationTests.csproj" />
+  <Folder Name="/BG.BegunOk.Logistic.Arm/">
+    <File Path="BG.BegunOk.Logistic.Arm/index.html" />
+  </Folder>
+  <Folder Name="/BG.BegunOk.Logistic.DeliveryMan/">
+    <File Path="BG.BegunOk.Logistic.DeliveryMan/index.html" />
+    <File Path="BG.BegunOk.Logistic.DeliveryMan/manifest.json" />
+    <File Path="BG.BegunOk.Logistic.DeliveryMan/sw.js" />
+  </Folder>
+  <Folder Name="/WebShared/">
+    <File Path="WebShared/app.js" />
+    <File Path="WebShared/style.css" />
+  </Folder>
 </Solution>

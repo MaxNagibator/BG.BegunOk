@@ -7,6 +7,8 @@ const sessionKey = "begunok.staff.accessToken";
 const permissions = [
   ["orders.manage", "Управление заказами"],
   ["orders.catalog.manage", "Управление каталогом заказов"],
+  ["logistic.manage", "Диспетчеризация доставок"],
+  ["logistic.courier", "Работа курьером"],
   ["warehouse.manage", "Управление складом"]
 ];
 

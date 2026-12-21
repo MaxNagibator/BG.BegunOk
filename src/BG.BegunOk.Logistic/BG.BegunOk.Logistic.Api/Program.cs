@@ -2,6 +2,7 @@
 using BG.BegunOk.Logistic.Api.Controllers;
 using BG.BegunOk.Logistic.Bll.Services;
 using BG.BegunOk.Logistic.Repo.Repositories;
+using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -27,11 +28,27 @@ builder.Services.AddAuthorization(options => options.AddPolicy("orders.manage", 
     policy.RequireAuthenticatedUser().RequireClaim("account_type", "employee")
         .RequireClaim("permission", "orders.manage")));
 
+builder.Services.AddAuthorization(options =>
+{
+    foreach (var permission in new[] { "logistic.manage", "logistic.courier" })
+        options.AddPolicy(permission, policy => policy.RequireAuthenticatedUser()
+            .RequireClaim("account_type", "employee").RequireClaim("permission", permission)
+            .RequireAssertion(context => Guid.TryParse(context.User.FindFirstValue("sub"), out var id) && id != Guid.Empty));
+});
+builder.Services.AddHttpClient("auth", ConfigureAuth);
+
+void ConfigureAuth(HttpClient client)
+{
+    client.BaseAddress = new Uri(builder.Configuration["Auth:Url"] ?? "http://127.0.0.1:5101");
+    client.Timeout = TimeSpan.FromSeconds(5);
+}
+
 var app = builder.Build();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapHealthChecks("/healthz");
 DeliveriesController.MapRoutes(app, expectedKey);
+DispatchController.MapRoutes(app);
 app.Run(app.Configuration["urls"] ?? "http://127.0.0.1:5104");
 
 public partial class Program;

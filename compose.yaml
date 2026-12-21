@@ -158,8 +158,29 @@ services:
       <<: *api-environment
       ConnectionStrings__Logistic: 'Host=db;Database=begunok_logistic;Username=begunok;Password="${BEGUNOK_DB_PASSWORD:-begunok-local}"'
       Logistic__IngressKey: *logistic-key
+      Auth__Url: http://auth:8080/
     ports:
       - "127.0.0.1:5104:8080"
+
+  logistic-arm:
+    build:
+      context: src/BG.BegunOk.Logistic
+      dockerfile: BG.BegunOk.Logistic.Arm/Dockerfile
+    depends_on:
+      - auth
+      - logistic
+    ports:
+      - "127.0.0.1:5177:8080"
+
+  logistic-deliveryman:
+    build:
+      context: src/BG.BegunOk.Logistic
+      dockerfile: BG.BegunOk.Logistic.DeliveryMan/Dockerfile
+    depends_on:
+      - auth
+      - logistic
+    ports:
+      - "127.0.0.1:5178:8080"
 
   orders:
     build:

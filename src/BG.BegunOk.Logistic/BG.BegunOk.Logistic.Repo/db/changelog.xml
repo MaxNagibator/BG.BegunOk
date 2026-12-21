@@ -4,4 +4,5 @@
                    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.33.xsd">
     <include file="migrations/20261211_2240_create_deliveries.sql" relativeToChangelogFile="true" />
     <include file="migrations/20261214_2300_move_logistic_to_public.sql" relativeToChangelogFile="true" />
+    <include file="migrations/20261221_2145_add_dispatch.sql" relativeToChangelogFile="true" />
 </databaseChangeLog>

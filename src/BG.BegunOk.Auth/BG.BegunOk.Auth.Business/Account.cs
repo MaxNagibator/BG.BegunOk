@@ -26,7 +26,17 @@ public static class EmployeePermissions
     /// </summary>
     public const string OrdersCatalog = "orders.catalog.manage";
 
+    /// <summary>
+    /// Разрешает диспетчеризацию доставок.
+    /// </summary>
+    public const string LogisticManage = "logistic.manage";
+
+    /// <summary>
+    /// Разрешает брать и завершать доставки.
+    /// </summary>
+    public const string LogisticCourier = "logistic.courier";
+
     public const string Warehouse = "warehouse.manage";
 
-    public static bool IsSupported(string permission) => permission is Orders or OrdersCatalog or Warehouse;
+    public static bool IsSupported(string permission) => permission is Orders or OrdersCatalog or Warehouse or LogisticManage or LogisticCourier;
 }

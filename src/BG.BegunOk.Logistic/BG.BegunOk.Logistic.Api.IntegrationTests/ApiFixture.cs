@@ -33,13 +33,13 @@ public sealed class ApiFixture : IAsyncLifetime
         factory = new ApiFactory(postgres.GetConnectionString(), Convert.ToBase64String(key));
     }
 
-    public HttpClient CreateClient(string? accountType = null, string? permission = null)
+    public HttpClient CreateClient(string? accountType = null, string? permission = null, Guid? userId = null)
     {
         var client = factory!.CreateClient();
         if (accountType is null)
             return client;
 
-        var claims = new List<Claim> { new("sub", UserId.ToString()), new("account_type", accountType) };
+        var claims = new List<Claim> { new("sub", (userId ?? UserId).ToString()), new("account_type", accountType) };
         if (permission is not null)
             claims.Add(new Claim("permission", permission));
         var token = new JwtSecurityToken("BG.BegunOk.Auth", "BG.BegunOk.Orders.Api", claims,

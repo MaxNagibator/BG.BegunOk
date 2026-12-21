@@ -1,0 +1,41 @@
+﻿<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#205769">
+  <title>Диспетчерская · Бегунок</title>
+  <link rel="icon" href="/icon-192.png">
+  
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body data-mode="dispatch">
+  <header><nav><strong class="brand">Бегунок · Диспетчерская</strong><button id="logout" class="secondary" hidden>Выйти</button></nav></header>
+  <main>
+    <p id="message" role="status" hidden></p>
+    <section id="login" class="card">
+      <h1>Вход сотрудника</h1>
+      <form id="login-form">
+        <label>Логин или почта <input name="login" autocomplete="username" required></label>
+        <label>Пароль <input name="password" type="password" autocomplete="current-password" required></label>
+        <button>Войти</button>
+      </form>
+    </section>
+    <section id="workspace" hidden>
+      <div class="toolbar">
+        <h1>Очередь доставок</h1>
+        <div class="actions">
+          <select id="filter" aria-label="Статус доставки"><option value="all">Все статусы</option>
+            <option value="new">Новые</option><option value="processing">В работе</option>
+            <option value="ready">Готовые</option><option value="assigned">У курьера</option><option value="delivered">Доставленные</option>
+          </select>
+          <button id="refresh" class="secondary">Обновить</button>
+        </div>
+      </div>
+      <div id="deliveries"></div>
+      <p id="empty" hidden>По этому статусу заявок пока нет.</p>
+    </section>
+  </main>
+</body>
+</html>

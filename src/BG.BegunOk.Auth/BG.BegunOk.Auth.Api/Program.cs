@@ -52,6 +52,7 @@ app.UseAuthorization();
 app.MapHealthChecks("/healthz");
 app.MapAuthController();
 app.MapStaffController();
+app.MapCourierDirectory();
 await app.RunAsync(app.Configuration["urls"] ?? "http://127.0.0.1:5101");
 return 0;
 
