@@ -9,6 +9,7 @@ const permissions = [
   ["orders.catalog.manage", "Управление каталогом заказов"],
   ["logistic.manage", "Диспетчеризация доставок"],
   ["logistic.courier", "Работа курьером"],
+  ["logistic.picker", "Сборка заказов"],
   ["warehouse.manage", "Управление складом"]
 ];
 

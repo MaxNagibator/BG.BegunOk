@@ -31,7 +31,7 @@ internal static class EmployeeProvisioning
             }
         }
 
-        Console.Error.WriteLine("Usage: create-employee <email> [orders.manage] [orders.catalog.manage] [warehouse.manage] [logistic.manage] [logistic.courier]. Set Auth__EmployeePassword.");
+        Console.Error.WriteLine("Usage: create-employee <email> [orders.manage] [orders.catalog.manage] [warehouse.manage] [logistic.manage] [logistic.courier] [logistic.picker]. Set Auth__EmployeePassword.");
         return 2;
     }
 }

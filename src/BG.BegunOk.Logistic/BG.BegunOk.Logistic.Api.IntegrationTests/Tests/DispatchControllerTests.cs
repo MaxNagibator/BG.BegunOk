@@ -63,6 +63,52 @@ public sealed class DispatchControllerTests(ApiFixture fixture)
     }
 
     /// <summary>
+    /// Хранит сборщика, курьера и автора назначения, не дублируя повторы.
+    /// </summary>
+    [Fact]
+    public async Task History_PreservesPeopleAndSkipsIdempotentRepeatsTest()
+    {
+        // Arrange
+        var customer = Guid.NewGuid();
+        var order = Guid.NewGuid();
+        var managerId = Guid.NewGuid();
+        var pickerId = CourierDirectoryHandler.PickerId;
+        var courierId = CourierDirectoryHandler.CourierId;
+        using var sender = fixture.CreateClient();
+        using var managerHttp = fixture.CreateClient("employee", "logistic.manage", managerId);
+        using var pickerHttp = fixture.CreateClient("employee", "logistic.picker", pickerId);
+        var upstream = new DeliveriesClient(sender);
+        var manager = new DispatchClient(managerHttp);
+        var picker = new PickingClient(pickerHttp);
+        using var accepted = await upstream.PutAsync(customer, order);
+
+        // Act
+        using var packed = await picker.ReadyAsync(customer, order);
+        using var assigned = await manager.AssignAsync(customer, order, courierId);
+        using var repeated = await manager.AssignAsync(customer, order, courierId);
+        using var response = await manager.GetHistoryAsync(customer, order);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NoContent, accepted.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, packed.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, assigned.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, repeated.StatusCode);
+        response.EnsureSuccessStatusCode();
+        var history = await response.Content.ReadFromJsonAsync<JsonElement>();
+        var events = history.EnumerateArray().ToArray();
+        Assert.Equal(new[] { "new", "ready", "assigned" }, events.Select(item => item.GetProperty("status").GetString()));
+        Assert.All(events, item => Assert.Equal(pickerId, item.GetProperty("pickerId").GetGuid()));
+        Assert.Equal(pickerId, events[1].GetProperty("actorId").GetGuid());
+        Assert.Equal(managerId, events[2].GetProperty("actorId").GetGuid());
+        Assert.Equal(courierId, events[2].GetProperty("courierId").GetGuid());
+        using var queue = await manager.GetAsync();
+        var rows = await queue.Content.ReadFromJsonAsync<JsonElement>();
+        var delivery = Assert.Single(rows.EnumerateArray(), item => item.GetProperty("orderId").GetGuid() == order);
+        Assert.Equal(courierId, delivery.GetProperty("responsibleId").GetGuid());
+        Assert.Equal("courier", delivery.GetProperty("responsibleRole").GetString());
+    }
+
+    /// <summary>
     /// Диспетчер может назначить только действующего курьера.
     /// </summary>
     [Fact]

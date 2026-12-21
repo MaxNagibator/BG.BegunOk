@@ -6,13 +6,36 @@ const currency = new Intl.NumberFormat('ru-RU', {
   style: 'currency', currency: 'RUB', maximumFractionDigits: 0,
 })
 
+const sessionKey = 'begunok.orders.portal.session'
+
+function restoreSession() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(sessionKey))
+    if (saved?.accessToken && Date.parse(saved.expiresAt) > Date.now()) return saved
+    sessionStorage.removeItem(sessionKey)
+  } catch {
+    // The portal can still be used with an in-memory session.
+  }
+  return null
+}
+
+function storeSession(session) {
+  try {
+    if (session) sessionStorage.setItem(sessionKey, JSON.stringify(session))
+    else sessionStorage.removeItem(sessionKey)
+  } catch {
+    // Storage may be disabled in the browser.
+  }
+}
+
 createApp({
   template,
   setup() {
     const products = ref([])
     const cart = ref({})
+    const stock = ref(null)
     const orders = ref([])
-    const session = ref(null)
+    const session = ref(restoreSession())
     const category = ref('Все')
     const query = ref('')
     const page = ref('catalog')
@@ -38,14 +61,50 @@ createApp({
     const lines = computed(() => products.value.filter(p => cart.value[p.id] > 0))
     const total = computed(() => lines.value.reduce((sum, p) => sum + p.price * cart.value[p.id], 0))
 
+    const available = id => stock.value === null ? null : stock.value[id] ?? 0
+    const canAdd = id => available(id) !== null && (cart.value[id] || 0) < Math.min(20, available(id))
+    const isShort = id => available(id) !== null && cart.value[id] > available(id)
+
     function change(id, delta) {
-      cart.value[id] = Math.max(0, Math.min(20, (cart.value[id] || 0) + delta))
-      if (cart.value[id] === 0) delete cart.value[id]
+      if (busy.value) return
+      if (delta < 0) {
+        if (cart.value[id] > 1) cart.value[id]--
+        else delete cart.value[id]
+        return
+      }
+      if (!canAdd(id)) return
+      return run(async () => {
+        await loadAvailability()
+        if (canAdd(id)) cart.value[id] = (cart.value[id] || 0) + 1
+      })
+    }
+
+    async function loadAvailability() {
+      try { stock.value = await api('catalog/availability') }
+      catch (failure) {
+        stock.value = null
+        throw failure
+      }
+    }
+
+    async function submitOrder(path, payload) {
+      try { return await api(path, payload) }
+      catch (failure) {
+        if (failure.status === 409) {
+          page.value = 'catalog'
+          try { await loadAvailability() }
+          catch (stockFailure) { catalogError.value = stockFailure.message }
+        }
+        throw failure
+      }
     }
 
     async function api(path, body, method = body ? 'POST' : 'GET') {
       const headers = {}
-      if (session.value) headers.Authorization = 'Bearer ' + session.value.accessToken
+      const authenticated = session.value && ![
+        'catalog', 'catalog/availability', 'auth/login', 'auth/register',
+      ].includes(path)
+      if (authenticated) headers.Authorization = 'Bearer ' + session.value.accessToken
       if (body) headers['Content-Type'] = 'application/json'
       const response = await fetch('/api/' + path, {
         method, headers, body: body && JSON.stringify(body),
@@ -53,21 +112,26 @@ createApp({
       })
       const data = await response.json().catch(() => null)
       if (!response.ok) {
-        if (response.status === 401 && session.value) {
+        if (response.status === 401 && authenticated) {
           signOut()
           page.value = 'account'
           throw new Error('Войдите снова, чтобы продолжить.')
         }
-        throw new Error(data?.message || (response.status === 429
+        const failure = new Error(data?.message || (response.status === 429
           ? 'Слишком много попыток. Попробуйте через минуту.'
           : 'Сервис временно недоступен. Попробуйте ещё раз.'))
+        failure.status = response.status
+        throw failure
       }
       return data
     }
 
     async function loadCatalog() {
       catalogError.value = ''
-      try { products.value = await api('catalog') }
+      try {
+        products.value = await api('catalog')
+        await loadAvailability()
+      }
       catch (failure) { catalogError.value = failure.message }
     }
 
@@ -85,6 +149,7 @@ createApp({
         session.value = await api(registering.value ? 'auth/register' : 'auth/login', {
           email: email.value, password: password.value,
         })
+        storeSession(session.value)
         password.value = ''
         page.value = 'catalog'
         if (session.value.accountType === 'customer')
@@ -94,6 +159,7 @@ createApp({
 
     function signOut() {
       session.value = null
+      storeSession(null)
       fullName.value = ''
       profileSaved.value = false
       password.value = ''
@@ -143,6 +209,7 @@ createApp({
       return run(async () => {
         const profile = await api('auth/profile', { fullName: fullName.value }, 'PUT')
         session.value.fullName = profile.fullName
+        storeSession(session.value)
         fullName.value = profile.fullName
         profileSaved.value = true
       })
@@ -156,7 +223,7 @@ createApp({
         return
       }
       return run(async () => {
-        await api('orders/reserve', checkoutPayload())
+        await submitOrder('orders/reserve', checkoutPayload())
         paymentMethod.value = null
         page.value = 'payment'
       })
@@ -176,21 +243,29 @@ createApp({
     function pay() {
       if (!paymentMethod.value || session.value?.accountType !== 'customer') return
       return run(async () => {
-        const order = await api('orders', { ...checkoutPayload(), paymentMethod: paymentMethod.value })
+        const order = await submitOrder('orders', { ...checkoutPayload(), paymentMethod: paymentMethod.value })
         cart.value = {}
         checkoutAttempt = null
         completedOrder.value = order
         orders.value = [order, ...orders.value.filter(item => item.id !== order.id)]
         page.value = 'confirmation'
+        try { await loadAvailability() }
+        catch (failure) { catalogError.value = failure.message }
       })
     }
 
-    onMounted(loadCatalog)
+    const refreshCatalog = () => run(loadCatalog)
+
+    onMounted(() => run(async () => {
+      await loadCatalog()
+      if (session.value?.accountType === 'customer')
+        savedAddresses.value = await api('customers/addresses')
+    }))
     return {
       products, cart, orders, session, category, query, page, address, email, password,
       registering, busy, catalogError, error, paymentMethod, completedOrder, categories, filtered, lines, total,
       fullName, profileSaved, savedAddresses, newAddress, addAddress, removeAddress,
-      change, loadCatalog, signIn, signOut, showAccount, showProfile, saveProfile, checkout, pay,
+      available, canAdd, isShort, change, refreshCatalog, signIn, signOut, showAccount, showProfile, saveProfile, checkout, pay,
       paymentLabel: method => ({ card: 'Тестовая карта', sbp: 'Тестовый СБП' })[method] ?? 'Тестовая оплата',
       money: value => currency.format(value),
       date: value => new Date(value).toLocaleString('ru-RU', { dateStyle: 'medium', timeStyle: 'short' }),

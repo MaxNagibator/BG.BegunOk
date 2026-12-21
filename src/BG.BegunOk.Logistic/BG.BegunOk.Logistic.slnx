@@ -5,14 +5,21 @@
   <Project Path="BG.BegunOk.Logistic.Api.IntegrationTests/BG.BegunOk.Logistic.Api.IntegrationTests.csproj" />
   <Folder Name="/BG.BegunOk.Logistic.Arm/">
     <File Path="BG.BegunOk.Logistic.Arm/index.html" />
+    <File Path="BG.BegunOk.Logistic.Arm/app.js" />
+    <File Path="BG.BegunOk.Logistic.Arm/style.css" />
   </Folder>
   <Folder Name="/BG.BegunOk.Logistic.DeliveryMan/">
     <File Path="BG.BegunOk.Logistic.DeliveryMan/index.html" />
+    <File Path="BG.BegunOk.Logistic.DeliveryMan/app.js" />
+    <File Path="BG.BegunOk.Logistic.DeliveryMan/style.css" />
     <File Path="BG.BegunOk.Logistic.DeliveryMan/manifest.json" />
     <File Path="BG.BegunOk.Logistic.DeliveryMan/sw.js" />
   </Folder>
-  <Folder Name="/WebShared/">
-    <File Path="WebShared/app.js" />
-    <File Path="WebShared/style.css" />
+  <Folder Name="/BG.BegunOk.Logistic.Picker/">
+    <File Path="BG.BegunOk.Logistic.Picker/index.html" />
+    <File Path="BG.BegunOk.Logistic.Picker/app.js" />
+    <File Path="BG.BegunOk.Logistic.Picker/style.css" />
+    <File Path="BG.BegunOk.Logistic.Picker/manifest.json" />
+    <File Path="BG.BegunOk.Logistic.Picker/sw.js" />
   </Folder>
 </Solution>

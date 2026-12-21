@@ -30,12 +30,13 @@ builder.Services.AddAuthorization(options => options.AddPolicy("orders.manage", 
 
 builder.Services.AddAuthorization(options =>
 {
-    foreach (var permission in new[] { "logistic.manage", "logistic.courier" })
+    foreach (var permission in new[] { "logistic.manage", "logistic.courier", "logistic.picker" })
         options.AddPolicy(permission, policy => policy.RequireAuthenticatedUser()
             .RequireClaim("account_type", "employee").RequireClaim("permission", permission)
             .RequireAssertion(context => Guid.TryParse(context.User.FindFirstValue("sub"), out var id) && id != Guid.Empty));
 });
 builder.Services.AddHttpClient("auth", ConfigureAuth);
+builder.Services.AddSingleton<PickerDirectoryClient>();
 
 void ConfigureAuth(HttpClient client)
 {
@@ -49,6 +50,7 @@ app.UseAuthorization();
 app.MapHealthChecks("/healthz");
 DeliveriesController.MapRoutes(app, expectedKey);
 DispatchController.MapRoutes(app);
+PickingController.MapRoutes(app);
 app.Run(app.Configuration["urls"] ?? "http://127.0.0.1:5104");
 
 public partial class Program;

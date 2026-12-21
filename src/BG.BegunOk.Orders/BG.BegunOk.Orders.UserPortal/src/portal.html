@@ -16,11 +16,12 @@
       <h2>Каталог</h2>
       <input v-model="query" type="search" aria-label="Поиск по каталогу" placeholder="Найти продукт">
     </div>
+    <button class="link" :disabled="busy" @click="refreshCatalog">Обновить остатки</button>
     <div class="filters" aria-label="Категории">
       <button v-for="name in categories" :key="name" :aria-pressed="name === category"
         :class="{ active: name === category }" @click="category = name">{{ name }}</button>
     </div>
-    <p v-if="catalogError" role="alert">{{ catalogError }} <button @click="loadCatalog">Повторить</button></p>
+    <p v-if="catalogError" role="alert">{{ catalogError }} <button @click="refreshCatalog">Повторить</button></p>
     <p v-else-if="products.length && !filtered.length">По вашему запросу ничего не найдено.</p>
     <p v-else-if="!products.length">Загружаем каталог…</p>
     <div class="products">
@@ -30,8 +31,10 @@
           <strong>{{ money(p.price) }}</strong>
           <h3>{{ p.name }}</h3>
           <small>{{ p.size }}</small>
+          <small v-if="available(p.id) === 0" class="stock-warning">Нет в наличии</small>
+          <small v-else-if="available(p.id) !== null">Доступно {{ available(p.id) }} шт.</small>
           <button class="add" :aria-label="'В корзину: ' + p.name" @click="change(p.id, 1)"
-            :disabled="busy || cart[p.id] >= 20">{{ cart[p.id] ? 'Добавить · ' + cart[p.id] : 'В корзину' }}</button>
+            :disabled="busy || !canAdd(p.id)">{{ cart[p.id] ? 'Добавить · ' + cart[p.id] : 'В корзину' }}</button>
         </div>
       </article>
     </div>
@@ -112,10 +115,11 @@
       <ul class="basket-list">
         <li v-for="p in lines" :key="p.id">
           <div class="row"><span>{{ p.name }}</span><strong>{{ money(p.price * cart[p.id]) }}</strong></div>
+          <p v-if="isShort(p.id)" class="stock-warning" role="status">В корзине {{ cart[p.id] }} шт., доступно {{ available(p.id) }} шт.</p>
           <div class="quantity">
             <button type="button" :aria-label="'Убрать одну позицию: ' + p.name" :disabled="busy" @click="change(p.id, -1)">−</button>
             <span>{{ cart[p.id] }}</span>
-            <button type="button" :aria-label="'Добавить одну позицию: ' + p.name" :disabled="busy || cart[p.id] >= 20" @click="change(p.id, 1)">+</button>
+            <button type="button" :aria-label="'Добавить одну позицию: ' + p.name" :disabled="busy || !canAdd(p.id)" @click="change(p.id, 1)">+</button>
           </div>
         </li>
       </ul>
@@ -132,7 +136,7 @@
       </form>
       <button v-else-if="!session" class="primary" @click="checkout">Войти для оформления</button>
       <p v-else class="muted">Для оформления войдите в аккаунт покупателя.</p>
-      <p v-if="page === 'catalog' && error" class="error" role="alert">{{ error }}</p>
     </template>
+    <p v-if="page === 'catalog' && error" class="error" role="alert">{{ error }}</p>
   </aside>
 </main>

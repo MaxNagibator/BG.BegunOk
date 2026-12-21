@@ -1,0 +1,136 @@
+﻿const route = '/api/logistic/picker'
+const session = 'begunok.logistics.picker'
+const byId = id => document.getElementById(id)
+const labels = { new: 'Новый', processing: 'В работе', ready: 'Готов к доставке', assigned: 'У курьера', delivered: 'Доставлен' }
+let token = sessionStorage.getItem(session)
+let deliveries = []
+let busy = false
+
+function element(tag, text, className) {
+  const node = document.createElement(tag)
+  if (text) node.textContent = text
+  if (className) node.className = className
+  return node
+}
+
+function notify(text) {
+  byId('message').textContent = text
+  byId('message').hidden = !text
+}
+
+function showWorkspace(signedIn) {
+  byId('login').hidden = signedIn
+  byId('workspace').hidden = !signedIn
+  byId('logout').hidden = !signedIn
+}
+
+function signOut() {
+  token = null
+  deliveries = []
+  sessionStorage.removeItem(session)
+  byId('deliveries').replaceChildren()
+  showWorkspace(false)
+}
+
+async function api(url, method = 'GET', body) {
+  const headers = {}
+  if (token) headers.Authorization = 'Bearer ' + token
+  if (body) headers['Content-Type'] = 'application/json'
+  const response = await fetch(url, { method, headers, body: body && JSON.stringify(body), cache: 'no-store' })
+  if (response.status === 401 && token) {
+    signOut()
+    throw new Error('Войдите снова.')
+  }
+  if (response.status === 403) {
+    signOut()
+    throw new Error('Нужно право «Сборка заказов».')
+  }
+  if (response.status === 204) return
+  const data = await response.json().catch(() => null)
+  if (!response.ok) throw new Error(data?.message || 'Запрос не выполнен. Проверьте подключение и повторите.')
+  return data
+}
+
+function action(text, handler, secondary = false) {
+  const button = element('button', text, secondary ? 'secondary' : '')
+  button.type = 'button'
+  button.addEventListener('click', handler)
+  return button
+}
+
+function transition(delivery, operation, body) {
+  return run(async () => {
+    await api(route + '/' + delivery.customerId + '/' + delivery.orderId + '/' + operation, 'PUT', body)
+    await refresh()
+  })
+}
+
+function render() {
+  const filter = byId('filter').value
+  const visible = deliveries.filter(delivery => filter === 'all' || delivery.status === filter)
+  const cards = visible.map(delivery => {
+    const card = element('article', null, 'card')
+    card.append(element('span', labels[delivery.status], 'status ' + delivery.status))
+    const orderNumber = 'Заказ ' + delivery.orderId.slice(0, 8).toUpperCase()
+    card.append(element('h2', orderNumber))
+    const packageDetails = element('details')
+    const list = element('ul')
+    packageDetails.open = true
+    for (const item of delivery.items) list.append(element('li', item.name + ' × ' + item.quantity))
+    packageDetails.append(element('summary', 'Состав заказа'), list)
+    card.append(packageDetails)
+    const actions = element('div', null, 'actions')
+    actions.append(action('Готово к доставке', () => transition(delivery, 'ready')))
+    if (actions.childElementCount) card.append(actions)
+    return card
+  })
+  byId('deliveries').replaceChildren(...cards)
+  byId('empty').hidden = cards.length > 0
+}
+
+async function refresh() {
+  deliveries = await api(route)
+  render()
+}
+
+async function startSession() {
+  await refresh()
+  showWorkspace(true)
+}
+
+async function run(operation) {
+  if (busy) return
+  busy = true
+  const buttons = [...document.querySelectorAll('button:not(:disabled)')]
+  buttons.forEach(button => { button.disabled = true })
+  notify('')
+  try { await operation() }
+  catch (error) { notify(error instanceof TypeError ? 'Нет связи со стендом. Повторите после подключения.' : error.message) }
+  finally {
+    busy = false
+    buttons.forEach(button => { button.disabled = false })
+  }
+}
+
+byId('login-form').addEventListener('submit', event => {
+  event.preventDefault()
+  const form = event.currentTarget
+  run(async () => {
+    try {
+      const sessionResponse = await api('/api/auth/login', 'POST', Object.fromEntries(new FormData(form)))
+      token = sessionResponse.accessToken
+      await startSession()
+      sessionStorage.setItem(session, token)
+    } catch (error) {
+      signOut()
+      throw error
+    } finally { form.elements.password.value = '' }
+  })
+})
+byId('logout').addEventListener('click', () => { notify(''); signOut() })
+byId('refresh').addEventListener('click', () => run(refresh))
+byId('filter').addEventListener('change', render)
+if (token) run(startSession)
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(() => {})
+}

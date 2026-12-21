@@ -16,7 +16,7 @@ public static class DeliveriesController
         staff.MapGet("/{customerId:guid}/{orderId:guid}", GetDelivery);
 
         async Task<IResult> PutDelivery(Guid customerId, Guid orderId, DeliveryRequest request, HttpContext context,
-            DeliveryService deliveries, CancellationToken cancellationToken)
+            DeliveryService deliveries, PickerDirectoryClient pickerDirectory, CancellationToken cancellationToken)
         {
             var suppliedKey = context.Request.Headers["X-Logistic-Key"].ToString();
             if (string.IsNullOrWhiteSpace(suppliedKey) ||
@@ -32,8 +32,15 @@ public static class DeliveriesController
                     string.IsNullOrWhiteSpace(item.Name) || item.Quantity is < 1 or > 20)
                     return Results.BadRequest();
 
+            if (await deliveries.GetDeliveryAsync(customerId, orderId, cancellationToken) is not null)
+                return Results.NoContent();
+
+            var pickerId = await pickerDirectory.FindPickerAsync(cancellationToken);
+            if (pickerId is null)
+                return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+
             await deliveries.AcceptAsync(customerId, orderId,
-                new DeliveryOrder(request.Address, request.Items, request.CreatedAt), cancellationToken);
+                new DeliveryOrder(request.Address, request.Items, request.CreatedAt), pickerId.Value, cancellationToken);
             return Results.NoContent();
         }
     }

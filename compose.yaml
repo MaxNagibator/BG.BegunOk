@@ -4,6 +4,8 @@
 
 x-catalog-key: &catalog-key "${BEGUNOK_CATALOG_KEY:-begunok-local-catalog}"
 
+x-logistic-directory-key: &logistic-directory-key "${BEGUNOK_LOGISTIC_DIRECTORY_KEY:-begunok-local-logistic-directory}"
+
 x-logistic-key: &logistic-key "${BEGUNOK_LOGISTIC_KEY:-begunok-local-logistic}"
 
 services:
@@ -77,6 +79,7 @@ services:
         condition: service_completed_successfully
     environment:
       <<: *api-environment
+      Logistic__DirectoryKey: *logistic-directory-key
       Staff__AuthKey: &staff-auth-key "${BEGUNOK_STAFF_AUTH_KEY:-begunok-local-staff-auth}"
       Mail__DeliveryType: Mock/File
       Mail__InboxUrl: http://mail-mock:8080/messages
@@ -159,13 +162,13 @@ services:
       ConnectionStrings__Logistic: 'Host=db;Database=begunok_logistic;Username=begunok;Password="${BEGUNOK_DB_PASSWORD:-begunok-local}"'
       Logistic__IngressKey: *logistic-key
       Auth__Url: http://auth:8080/
+      Logistic__DirectoryKey: *logistic-directory-key
     ports:
       - "127.0.0.1:5104:8080"
 
   logistic-arm:
     build:
-      context: src/BG.BegunOk.Logistic
-      dockerfile: BG.BegunOk.Logistic.Arm/Dockerfile
+      context: src/BG.BegunOk.Logistic/BG.BegunOk.Logistic.Arm
     depends_on:
       - auth
       - logistic
@@ -174,13 +177,21 @@ services:
 
   logistic-deliveryman:
     build:
-      context: src/BG.BegunOk.Logistic
-      dockerfile: BG.BegunOk.Logistic.DeliveryMan/Dockerfile
+      context: src/BG.BegunOk.Logistic/BG.BegunOk.Logistic.DeliveryMan
     depends_on:
       - auth
       - logistic
     ports:
       - "127.0.0.1:5178:8080"
+
+  logistic-picker:
+    build:
+      context: src/BG.BegunOk.Logistic/BG.BegunOk.Logistic.Picker
+    depends_on:
+      - auth
+      - logistic
+    ports:
+      - "127.0.0.1:5179:8080"
 
   orders:
     build:

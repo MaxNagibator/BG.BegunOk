@@ -17,6 +17,7 @@ public static class DispatchController
         const string delivery = "/{customerId:guid}/{orderId:guid}";
         var manager = routes.MapGroup("/api/logistic/dispatch").RequireAuthorization("logistic.manage");
         manager.MapGet("", GetDispatchAsync);
+        manager.MapGet(delivery + "/history", GetHistoryAsync);
         manager.MapPut(delivery + "/start", StartAsync);
         manager.MapPut(delivery + "/ready", ReadyAsync);
         manager.MapPut(delivery + "/courier", AssignAsync);
@@ -29,6 +30,12 @@ public static class DispatchController
     private static async Task<DeliveryResponse[]> GetDispatchAsync(DeliveryService service, CancellationToken ct)
     {
         return (await service.GetDeliveriesAsync(ct)).Select(DeliveryResponse.From).ToArray();
+    }
+
+    private static async Task<IResult> GetHistoryAsync(Guid customerId, Guid orderId, DeliveryService service, CancellationToken ct)
+    {
+        var history = await service.GetHistoryAsync(customerId, orderId, ct);
+        return history.Count == 0 ? Results.NotFound() : Results.Ok(history.Select(DeliveryHistoryResponse.From));
     }
 
     private static async Task<DeliveryResponse[]> GetCourierAsync(ClaimsPrincipal user, DeliveryService service, CancellationToken ct)
@@ -78,13 +85,13 @@ public static class DispatchController
             return Results.StatusCode(503);
         }
 
-        return await ApplyAsync(service, customerId, orderId, request.CourierId, DispatchAction.Assign, ct);
+        return await ApplyAsync(service, customerId, orderId, request.CourierId, DispatchAction.Assign, ct, Actor(context.User));
     }
 
     private static async Task<IResult> ApplyAsync(DeliveryService service, Guid customerId, Guid orderId,
-        Guid actor, DispatchAction action, CancellationToken ct)
+        Guid actor, DispatchAction action, CancellationToken ct, Guid? performedBy = null)
     {
-        return await service.ApplyAsync(customerId, orderId, actor, action, ct)
+        return await service.ApplyAsync(customerId, orderId, actor, action, ct, performedBy)
             ? Results.NoContent()
             : Results.Conflict(new { message = "Доставка уже изменилась или недоступна для этой операции. Обновите список." });
     }

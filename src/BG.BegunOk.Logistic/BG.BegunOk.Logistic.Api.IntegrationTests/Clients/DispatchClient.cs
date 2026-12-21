@@ -14,6 +14,11 @@ public sealed class DispatchClient(HttpClient client, bool courier = false)
         return client.GetAsync(Route);
     }
 
+    public Task<HttpResponseMessage> GetHistoryAsync(Guid customerId, Guid orderId)
+    {
+        return client.GetAsync($"{Route}/{customerId}/{orderId}/history");
+    }
+
     public Task<HttpResponseMessage> ApplyAsync(Guid customerId, Guid orderId, string action)
     {
         return client.PutAsync($"{Route}/{customerId}/{orderId}/{action}", null);

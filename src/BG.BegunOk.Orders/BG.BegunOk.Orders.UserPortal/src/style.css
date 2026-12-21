@@ -76,3 +76,5 @@ form { gap: 12px; }
   .shell { width: calc(100% - 24px); }
   .catalog-head input { max-width: 55%; }
 }
+
+.stock-warning { color: #a42620; font-weight: 600; }

@@ -1,0 +1,43 @@
+﻿<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#205769">
+  <title>Сборка заказов · Бегунок</title>
+  <link rel="icon" href="/icon-192.png">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header><nav><strong class="brand">Бегунок · Сборка</strong><button id="logout" class="secondary" hidden>Выйти</button></nav></header>
+  <main>
+    <p id="message" role="status" hidden></p>
+    <section id="login" class="card">
+      <h1>Вход сборщика</h1>
+      <form id="login-form">
+        <label>Логин или почта <input name="login" autocomplete="username" required></label>
+        <label>Пароль <input name="password" type="password" autocomplete="current-password" required></label>
+        <button>Войти</button>
+      </form>
+    </section>
+    <section id="workspace" hidden>
+      <div class="toolbar">
+        <h1>Заказы к сборке</h1>
+        <div class="actions">
+          <select id="filter" aria-label="Статус заказа">
+            <option value="all">Все заказы</option>
+            <option value="new">Новые</option>
+            <option value="processing">В работе</option>
+          </select>
+          <button id="refresh" class="secondary">Обновить</button>
+        </div>
+      </div>
+      <div id="deliveries"></div>
+      <p id="empty" hidden>Заказов к сборке пока нет.</p>
+    </section>
+  </main>
+</body>
+</html>
