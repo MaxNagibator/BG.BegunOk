@@ -158,7 +158,7 @@ dotnet run --project src/BG.BegunOk.Logistic/BG.BegunOk.Logistic.Api
 В следующем окне запустите кабинет:
 
 ```powershell
-cd src/BG.BegunOk.Orders.UserPortal
+cd src/BG.BegunOk.Orders/BG.BegunOk.Orders.UserPortal
 npm ci
 npm run dev
 ```

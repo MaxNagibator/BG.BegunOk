@@ -1,4 +1,4 @@
-import { computed, createApp, onMounted, ref } from 'vue'
+﻿import { computed, createApp, onMounted, ref } from 'vue'
 import template from './portal.html?raw'
 import './style.css'
 

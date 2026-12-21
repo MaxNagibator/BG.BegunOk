@@ -240,7 +240,7 @@ services:
 
   warehouse-arm:
     build:
-      context: src/BG.BegunOk.WareHouse.Arm
+      context: src/BG.BegunOk.WareHouse/BG.BegunOk.WareHouse.Arm
     depends_on:
       - auth
       - warehouse
@@ -250,7 +250,7 @@ services:
   portal:
     build:
       context: .
-      dockerfile: src/BG.BegunOk.Orders.UserPortal/Dockerfile
+      dockerfile: src/BG.BegunOk.Orders/BG.BegunOk.Orders.UserPortal/Dockerfile
     depends_on:
       - auth
       - orders
@@ -295,7 +295,7 @@ services:
 
   staff-arm:
     build:
-      context: src/BG.BegunOk.Staff.Arm
+      context: src/BG.BegunOk.Staff/BG.BegunOk.Staff.Arm
     depends_on:
       - auth
       - staff

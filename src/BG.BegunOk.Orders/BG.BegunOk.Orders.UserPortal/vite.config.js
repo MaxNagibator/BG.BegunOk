@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+﻿import { defineConfig } from 'vite'
 
 const proxy = {
   '/api/customers': 'http://127.0.0.1:5105',
