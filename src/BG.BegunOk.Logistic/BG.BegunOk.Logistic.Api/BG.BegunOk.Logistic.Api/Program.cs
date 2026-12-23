@@ -17,6 +17,8 @@ var intakeKey = builder.Configuration["Logistic:IngressKey"]
 var expectedKey = SHA256.HashData(Encoding.UTF8.GetBytes(intakeKey));
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
 builder.Services.AddSingleton<PostgresDeliveryRepository>();
+builder.Services.AddSingleton<PostgresTrackingRepository>();
+builder.Services.AddHttpClient<GeoClient>(ConfigureGeo).RemoveAllLoggers();
 builder.Services.AddSingleton<DeliveryService>();
 builder.Services.AddHealthChecks().AddCheck<DeliveryHealthCheck>("deliveries");
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
@@ -44,6 +46,13 @@ void ConfigureAuth(HttpClient client)
     client.Timeout = TimeSpan.FromSeconds(5);
 }
 
+void ConfigureGeo(HttpClient client)
+{
+    client.BaseAddress = new Uri(builder.Configuration["Geo:Url"] ?? "http://127.0.0.1:5110/");
+    client.Timeout = TimeSpan.FromSeconds(15);
+    client.DefaultRequestHeaders.Accept.ParseAdd("application/json, application/geo+json");
+}
+
 var app = builder.Build();
 app.UseAuthentication();
 app.UseAuthorization();
@@ -51,6 +60,7 @@ app.MapHealthChecks("/healthz");
 DeliveriesController.MapRoutes(app, expectedKey);
 DispatchController.MapRoutes(app);
 PickingController.MapRoutes(app);
+TrackingController.MapRoutes(app);
 app.Run(app.Configuration["urls"] ?? "http://127.0.0.1:5104");
 
 public partial class Program;

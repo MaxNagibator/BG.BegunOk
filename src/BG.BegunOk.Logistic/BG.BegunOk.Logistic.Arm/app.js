@@ -1,4 +1,7 @@
-﻿const route = '/api/logistic/dispatch'
+﻿import { choosePoint } from './choosePoint.js'
+import { openTracking } from './tracking.js'
+
+const route = '/api/logistic/dispatch'
 const session = 'begunok.logistics.dispatch'
 const byId = id => document.getElementById(id)
 const labels = { new: 'Новый', processing: 'В работе', ready: 'Готов к доставке', assigned: 'У курьера', delivered: 'Доставлен' }
@@ -137,6 +140,8 @@ function render() {
       })
       actions.append(select, assign)
     }
+    if (delivery.status === 'assigned') actions.append(action('Курьер на карте', () =>
+      openTracking(() => api(route + '/' + delivery.customerId + '/' + delivery.orderId + '/tracking'))))
     if (delivery.courierId) {
       const courier = couriers.find(item => item.id === delivery.courierId)
       actions.append(element('small', 'Курьер: ' + (courier?.label || delivery.courierId)))
@@ -200,6 +205,17 @@ byId('login-form').addEventListener('submit', event => {
   })
 })
 byId('logout').addEventListener('click', () => { notify(''); signOut() })
+byId('warehouse').addEventListener('click', () => run(async () => {
+  const { warehouse } = await api(route + '/warehouse')
+  choosePoint(warehouse?.point, {
+    title: 'Склад и пункт выдачи',
+    name: warehouse?.name ?? 'Склад',
+    save: async (point, name) => {
+      await api(route + '/warehouse', 'PUT', { name, point })
+      notify('Точка склада сохранена.')
+    },
+  })
+}))
 byId('refresh').addEventListener('click', () => run(refresh))
 byId('filter').addEventListener('change', render)
 if (token) run(startSession)

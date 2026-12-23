@@ -6,6 +6,8 @@ x-catalog-key: &catalog-key "${BEGUNOK_CATALOG_KEY:-begunok-local-catalog}"
 
 x-logistic-directory-key: &logistic-directory-key "${BEGUNOK_LOGISTIC_DIRECTORY_KEY:-begunok-local-logistic-directory}"
 
+x-geo-key: &geo-key "${BEGUNOK_GEO_KEY:-begunok-local-geo}"
+
 x-logistic-key: &logistic-key "${BEGUNOK_LOGISTIC_KEY:-begunok-local-logistic}"
 
 services:
@@ -44,7 +46,7 @@ services:
     entrypoint: ["/bin/sh", "-ec"]
     command:
       - |
-        for database in begunok_auth begunok_customers begunok_orders begunok_logistic begunok_warehouse begunok_staff; do
+        for database in begunok_auth begunok_customers begunok_orders begunok_logistic begunok_logistic_geo begunok_warehouse begunok_staff; do
           if ! psql --dbname="$$database" --no-psqlrc --command='SELECT 1' >/dev/null 2>&1; then
             createdb "$$database"
           fi
@@ -144,7 +146,7 @@ services:
       LIQUIBASE_COMMAND_PASSWORD: "${BEGUNOK_DB_PASSWORD:-begunok-local}"
     command: ["--search-path=/liquibase/changelog", "update"]
     volumes:
-      - ./src/BG.BegunOk.Logistic/BG.BegunOk.Logistic.Repo/db:/liquibase/changelog:ro
+      - ./src/BG.BegunOk.Logistic/BG.BegunOk.Logistic.Api/BG.BegunOk.Logistic.Repo/db:/liquibase/changelog:ro
 
   logistic:
     build:
@@ -152,19 +154,72 @@ services:
       dockerfile: Dockerfile.dotnet
       args:
         TEAM_DIR: src/BG.BegunOk.Logistic
-        PROJECT_PATH: BG.BegunOk.Logistic.Api/BG.BegunOk.Logistic.Api.csproj
+        PROJECT_PATH: BG.BegunOk.Logistic.Api/BG.BegunOk.Logistic.Api/BG.BegunOk.Logistic.Api.csproj
     command: ["BG.BegunOk.Logistic.Api.dll"]
     depends_on:
-      migrations-logistic:
+      geo-transfer:
         condition: service_completed_successfully
+      logistic-geo:
+        condition: service_started
     environment:
       <<: *api-environment
       ConnectionStrings__Logistic: 'Host=db;Database=begunok_logistic;Username=begunok;Password="${BEGUNOK_DB_PASSWORD:-begunok-local}"'
       Logistic__IngressKey: *logistic-key
       Auth__Url: http://auth:8080/
       Logistic__DirectoryKey: *logistic-directory-key
+      Geo__Url: http://logistic-geo:8080/
+      Geo__InternalKey: *geo-key
     ports:
       - "127.0.0.1:5104:8080"
+
+  migrations-logistic-geo:
+    image: liquibase/liquibase:4.33.0
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    environment:
+      LIQUIBASE_COMMAND_CHANGELOG_FILE: changelog.xml
+      LIQUIBASE_COMMAND_URL: jdbc:postgresql://db:5432/begunok_logistic_geo
+      LIQUIBASE_COMMAND_USERNAME: begunok
+      LIQUIBASE_COMMAND_PASSWORD: "${BEGUNOK_DB_PASSWORD:-begunok-local}"
+    volumes:
+      - ./src/BG.BegunOk.Logistic/BG.BegunOk.Logistic.Geo/BG.BegunOk.Logistic.Geo.Api/db:/liquibase/changelog:ro
+    command: ["--search-path=/liquibase/changelog", "update"]
+
+  geo-transfer:
+    image: postgres:17
+    depends_on:
+      migrations-logistic:
+        condition: service_completed_successfully
+      migrations-logistic-geo:
+        condition: service_completed_successfully
+    environment:
+      PGHOST: db
+      PGUSER: begunok
+      PGPASSWORD: "${BEGUNOK_DB_PASSWORD:-begunok-local}"
+    volumes:
+      - ./src/BG.BegunOk.Logistic/BG.BegunOk.Logistic.Geo/BG.BegunOk.Logistic.Geo.Api/db/transfer.sh:/transfer.sh:ro
+    entrypoint: ["/bin/sh", "/transfer.sh"]
+
+  logistic-geo:
+    build:
+      context: .
+      dockerfile: Dockerfile.dotnet
+      args:
+        TEAM_DIR: src/BG.BegunOk.Logistic/BG.BegunOk.Logistic.Geo
+        PROJECT_PATH: BG.BegunOk.Logistic.Geo.Api/BG.BegunOk.Logistic.Geo.Api.csproj
+    command: ["BG.BegunOk.Logistic.Geo.Api.dll"]
+    depends_on:
+      geo-transfer:
+        condition: service_completed_successfully
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__Geo: 'Host=db;Database=begunok_logistic_geo;Username=begunok;Password="${BEGUNOK_DB_PASSWORD:-begunok-local}"'
+      Geo__InternalKey: *geo-key
+      Maps__ApiKey: "${BEGUNOK_MAPS_API_KEY:-}"
+      Maps__Locality: "${BEGUNOK_MAPS_LOCALITY:-}"
+      Maps__PickupLatitude: "${BEGUNOK_PICKUP_LATITUDE:-}"
+      Maps__PickupLongitude: "${BEGUNOK_PICKUP_LONGITUDE:-}"
 
   logistic-arm:
     build:

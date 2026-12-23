@@ -2,6 +2,9 @@
 import template from './portal.html?raw'
 import './style.css'
 
+import { choosePoint } from './choosePoint.js'
+import { openTracking } from './tracking.js'
+
 const currency = new Intl.NumberFormat('ru-RU', {
   style: 'currency', currency: 'RUB', maximumFractionDigits: 0,
 })
@@ -40,8 +43,7 @@ createApp({
     const query = ref('')
     const page = ref('catalog')
     const address = ref('')
-    const savedAddresses = ref([])
-    const newAddress = ref('')
+    const deliveryPoint = ref(null)
     const email = ref('')
     const password = ref('')
     const fullName = ref('')
@@ -152,8 +154,6 @@ createApp({
         storeSession(session.value)
         password.value = ''
         page.value = 'catalog'
-        if (session.value.accountType === 'customer')
-          savedAddresses.value = await api('customers/addresses')
       })
     }
 
@@ -166,8 +166,7 @@ createApp({
       page.value = 'catalog'
       orders.value = []
       address.value = ''
-      savedAddresses.value = []
-      newAddress.value = ''
+      deliveryPoint.value = null
       checkoutAttempt = null
       paymentMethod.value = null
       completedOrder.value = null
@@ -186,21 +185,15 @@ createApp({
       profileSaved.value = false
       error.value = ''
       page.value = 'profile'
-      return run(async () => { savedAddresses.value = await api('customers/addresses') })
     }
 
-    function addAddress() {
+    function selectDeliveryPoint() {
       return run(async () => {
-        const { address: saved } = await api('customers/addresses', { address: newAddress.value })
-        if (!savedAddresses.value.includes(saved)) savedAddresses.value.push(saved)
-        newAddress.value = ''
-      })
-    }
-
-    function removeAddress(saved) {
-      return run(async () => {
-        await api('customers/addresses?' + new URLSearchParams({ address: saved }), undefined, 'DELETE')
-        savedAddresses.value = savedAddresses.value.filter(item => item !== saved)
+        const { warehouse } = await api('logistic/customer/warehouse')
+        choosePoint(deliveryPoint.value ?? warehouse?.point, {
+          title: 'Точка доставки',
+          save: point => { deliveryPoint.value = point },
+        })
       })
     }
 
@@ -222,8 +215,14 @@ createApp({
         error.value = 'Укажите адрес доставки.'
         return
       }
+      if (!deliveryPoint.value) {
+        error.value = 'Отметьте точку доставки на карте.'
+        return
+      }
       return run(async () => {
-        await submitOrder('orders/reserve', checkoutPayload())
+        const payload = checkoutPayload()
+        await api('logistic/customer/' + payload.requestId + '/destination', deliveryPoint.value, 'PUT')
+        await submitOrder('orders/reserve', payload)
         paymentMethod.value = null
         page.value = 'payment'
       })
@@ -234,7 +233,7 @@ createApp({
         address: address.value.trim(),
         items: lines.value.map(p => ({ productId: p.id, quantity: cart.value[p.id] })),
       }
-      const fingerprint = JSON.stringify(payload)
+      const fingerprint = JSON.stringify([payload, deliveryPoint.value])
       if (checkoutAttempt?.fingerprint !== fingerprint)
         checkoutAttempt = { fingerprint, requestId: crypto.randomUUID() }
       return { ...payload, requestId: checkoutAttempt.requestId }
@@ -243,7 +242,9 @@ createApp({
     function pay() {
       if (!paymentMethod.value || session.value?.accountType !== 'customer') return
       return run(async () => {
-        const order = await submitOrder('orders', { ...checkoutPayload(), paymentMethod: paymentMethod.value })
+        const payload = checkoutPayload()
+        await api('logistic/customer/' + payload.requestId + '/destination', deliveryPoint.value, 'PUT')
+        const order = await submitOrder('orders', { ...payload, paymentMethod: paymentMethod.value })
         cart.value = {}
         checkoutAttempt = null
         completedOrder.value = order
@@ -254,18 +255,20 @@ createApp({
       })
     }
 
+    function trackOrder(order) {
+      openTracking(() => api('logistic/customer/' + order.id + '/tracking'))
+    }
+
     const refreshCatalog = () => run(loadCatalog)
 
     onMounted(() => run(async () => {
       await loadCatalog()
-      if (session.value?.accountType === 'customer')
-        savedAddresses.value = await api('customers/addresses')
     }))
     return {
       products, cart, orders, session, category, query, page, address, email, password,
       registering, busy, catalogError, error, paymentMethod, completedOrder, categories, filtered, lines, total,
-      fullName, profileSaved, savedAddresses, newAddress, addAddress, removeAddress,
-      available, canAdd, isShort, change, refreshCatalog, signIn, signOut, showAccount, showProfile, saveProfile, checkout, pay,
+      fullName, profileSaved, deliveryPoint, selectDeliveryPoint,
+      trackOrder, available, canAdd, isShort, change, refreshCatalog, signIn, signOut, showAccount, showProfile, saveProfile, checkout, pay,
       paymentLabel: method => ({ card: 'Тестовая карта', sbp: 'Тестовый СБП' })[method] ?? 'Тестовая оплата',
       money: value => currency.format(value),
       date: value => new Date(value).toLocaleString('ru-RU', { dateStyle: 'medium', timeStyle: 'short' }),

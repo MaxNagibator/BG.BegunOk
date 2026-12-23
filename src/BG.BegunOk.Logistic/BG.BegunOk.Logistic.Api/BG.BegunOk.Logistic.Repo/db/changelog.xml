@@ -7,4 +7,5 @@
     <include file="migrations/20261221_2145_add_dispatch.sql" relativeToChangelogFile="true" />
     <include file="migrations/20261221_2159_add_picker.sql" relativeToChangelogFile="true" />
     <include file="migrations/20261221_2206_add_delivery_history.sql" relativeToChangelogFile="true" />
+    <include file="migrations/20261223_2129_add_tracking.sql" relativeToChangelogFile="true" />
 </databaseChangeLog>

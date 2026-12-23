@@ -1,5 +1,5 @@
-﻿const cacheName = 'begunok-courier-shell-v1'
-const shell = ['/', '/app.js', '/style.css', '/manifest.json', '/icon-192.png', '/icon-512.png']
+﻿const cacheName = 'begunok-courier-shell-v2'
+const shell = ['/', '/app.js', '/tracking.js', '/style.css', '/manifest.json', '/icon-192.png', '/icon-512.png']
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(shell)))

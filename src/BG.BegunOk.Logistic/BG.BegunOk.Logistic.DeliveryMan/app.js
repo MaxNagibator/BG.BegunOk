@@ -1,10 +1,41 @@
-﻿const route = '/api/logistic/courier'
+﻿import { openTracking } from './tracking.js'
+
+const route = '/api/logistic/courier'
 const session = 'begunok.logistics.courier'
 const byId = id => document.getElementById(id)
 const labels = { new: 'Новый', processing: 'В работе', ready: 'Готов к доставке', assigned: 'У курьера', delivered: 'Доставлен' }
 let token = sessionStorage.getItem(session)
 let deliveries = []
 let busy = false
+let watchId = null
+let lastSent = 0
+
+function stopPosition() {
+  if (watchId === null) return
+  navigator.geolocation.clearWatch(watchId)
+  watchId = null
+  byId('share-position').textContent = 'Передавать геопозицию'
+  if (token) fetch(route + '/position', {
+    method: 'DELETE', headers: { Authorization: 'Bearer ' + token }, keepalive: true
+  }).catch(() => {})
+}
+
+function togglePosition() {
+  if (watchId !== null) return stopPosition()
+  if (!navigator.geolocation) { notify('Геопозиция доступна по HTTPS или на localhost.'); return }
+  lastSent = 0
+  watchId = navigator.geolocation.watchPosition(async ({ coords }) => {
+    if (watchId === null || !token || Date.now() - lastSent < 10000) return
+    lastSent = Date.now()
+    try {
+      await api(route + '/position', 'PUT', { latitude: coords.latitude, longitude: coords.longitude })
+    } catch (error) { notify(error.message) }
+  }, error => {
+    notify(error.code === 1 ? 'Разрешите доступ к геопозиции.' : 'Телефон пока не определил координаты.')
+    if (error.code === 1) stopPosition()
+  }, { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 })
+  byId('share-position').textContent = 'Остановить передачу'
+}
 
 function element(tag, text, className) {
   const node = document.createElement(tag)
@@ -25,6 +56,7 @@ function showWorkspace(signedIn) {
 }
 
 function signOut() {
+  stopPosition()
   token = null
   deliveries = []
   sessionStorage.removeItem(session)
@@ -80,10 +112,13 @@ function render() {
     packageDetails.append(element('summary', 'Состав заказа'), list)
     card.append(packageDetails)
     const actions = element('div', null, 'actions')
+    if (delivery.status === 'ready' || delivery.status === 'assigned') actions.append(action('Расстояние и маршрут',
+      () => openTracking(() => api(route + '/' + delivery.customerId + '/' + delivery.orderId + '/tracking'))))
     if (delivery.status === 'ready') {
       actions.append(action('Взять доставку', () => transition(delivery, 'claim')))
     }
     if (delivery.status === 'assigned') {
+      actions.append(action('Забрал заказ', () => transition(delivery, 'pickup')))
       actions.append(action('Доставил', () => transition(delivery, 'complete')))
     }
     if (delivery.deliveredAt) {
@@ -136,6 +171,7 @@ byId('login-form').addEventListener('submit', event => {
   })
 })
 byId('logout').addEventListener('click', () => { notify(''); signOut() })
+byId('share-position').addEventListener('click', togglePosition)
 byId('refresh').addEventListener('click', () => run(refresh))
 byId('filter').addEventListener('change', render)
 if (token) run(startSession)
