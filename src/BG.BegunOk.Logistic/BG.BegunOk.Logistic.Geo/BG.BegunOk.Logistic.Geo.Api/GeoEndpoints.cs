@@ -7,12 +7,12 @@ namespace BG.BegunOk.Logistic.Geo.Api;
 /// </summary>
 public static class GeoEndpoints
 {
-    public static async Task<IResult> SavePositionAsync(Guid courierId, MapPoint point, GeoRepository store, CancellationToken ct)
+    public static async Task<IResult> SavePositionAsync(Guid courierId, MapPoint point, bool? manual, GeoRepository store, CancellationToken ct)
     {
         if (courierId == Guid.Empty || !point.IsValid())
             return Results.BadRequest();
 
-        await store.SavePositionAsync(courierId, point, ct);
+        await store.SavePositionAsync(courierId, point, ct, manual == true);
         return Results.NoContent();
     }
 
@@ -37,7 +37,33 @@ public static class GeoEndpoints
         var warehouse = await store.GetWarehouseAsync(ct);
         if (warehouse is null && Pickup(settings) is { } configured)
             warehouse = new WarehousePoint("Склад", configured);
-        return Results.Ok(new { Warehouse = warehouse });
+        return Results.Ok(new
+        {
+            Warehouse = warehouse,
+            MapProviders = new
+            {
+                Yandex = settings["Maps:YandexBrowserKey"],
+                TwoGis = settings["Maps:TwoGisBrowserKey"]
+            }
+        });
+    }
+
+    public static async Task<IResult> SearchAddressesAsync(string? q, RouteProvider provider, CancellationToken ct)
+    {
+        var query = q?.Trim();
+        if (query is not { Length: >= 3 and <= 120 })
+            return Results.BadRequest();
+
+        try
+        {
+            var results = await provider.SearchAddressesAsync(query, ct);
+            return results.HasValue ? Results.Json(results.Value) : Results.StatusCode(503);
+        }
+        catch (Exception error) when (!ct.IsCancellationRequested &&
+            error is HttpRequestException or OperationCanceledException or System.Text.Json.JsonException)
+        {
+            return Results.StatusCode(503);
+        }
     }
 
     public static async Task<IResult> SaveWarehouseAsync(WarehousePoint warehouse, GeoRepository store, CancellationToken ct)

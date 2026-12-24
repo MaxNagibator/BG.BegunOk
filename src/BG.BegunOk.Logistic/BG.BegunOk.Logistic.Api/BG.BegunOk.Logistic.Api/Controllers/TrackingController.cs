@@ -23,6 +23,7 @@ public static class TrackingController
                 .RequireAssertion(context => Guid.TryParse(context.User.FindFirstValue("sub"), out var id) && id != Guid.Empty));
         customer.MapGet("/{orderId:guid}/tracking", GetCustomerAsync);
         customer.MapPut("/{orderId:guid}/destination", RegisterDestinationAsync);
+        customer.MapGet("/addresses", SearchAddressesAsync);
         customer.MapGet("/warehouse", GetWarehouseAsync);
         var manager = endpoints.MapGroup("/api/logistic/dispatch").RequireAuthorization("logistic.manage");
         manager.MapGet("/warehouse", GetWarehouseAsync);
@@ -33,6 +34,14 @@ public static class TrackingController
     {
         return orderId != Guid.Empty && point.IsValid()
             ? geo.RegisterDestinationAsync(Actor(user), orderId, point, ct)
+            : Task.FromResult(Results.BadRequest());
+    }
+
+    private static Task<IResult> SearchAddressesAsync(string? q, GeoClient geo, CancellationToken ct)
+    {
+        var query = q?.Trim();
+        return query is { Length: >= 3 and <= 120 }
+            ? geo.SearchAddressesAsync(query, ct)
             : Task.FromResult(Results.BadRequest());
     }
 
@@ -47,12 +56,12 @@ public static class TrackingController
         return geo.SaveWarehouseAsync(warehouse, ct);
     }
 
-    private static async Task<IResult> PutPositionAsync(MapPoint point, ClaimsPrincipal user, GeoClient geo, CancellationToken ct)
+    private static async Task<IResult> PutPositionAsync(MapPoint point, bool? manual, ClaimsPrincipal user, GeoClient geo, CancellationToken ct)
     {
         if (!point.IsValid())
             return Results.BadRequest();
 
-        return await geo.SavePositionAsync(Actor(user), point, ct);
+        return await geo.SavePositionAsync(Actor(user), point, ct, manual == true);
     }
 
     private static async Task<IResult> DeletePositionAsync(ClaimsPrincipal user, GeoClient geo, CancellationToken ct)

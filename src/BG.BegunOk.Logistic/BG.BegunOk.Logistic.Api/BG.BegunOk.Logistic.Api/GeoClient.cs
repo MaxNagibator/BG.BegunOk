@@ -8,9 +8,9 @@ namespace BG.BegunOk.Logistic.Api;
 /// </summary>
 public sealed class GeoClient(HttpClient client, IConfiguration configuration)
 {
-    public Task<IResult> SavePositionAsync(Guid courier, MapPoint point, CancellationToken ct)
+    public Task<IResult> SavePositionAsync(Guid courier, MapPoint point, CancellationToken ct, bool manual = false)
     {
-        return SendAsync(HttpMethod.Put, $"internal/geo/couriers/{courier}/position", point, ct);
+        return SendAsync(HttpMethod.Put, $"internal/geo/couriers/{courier}/position" + (manual ? "?manual=true" : ""), point, ct);
     }
 
     public Task<IResult> DeletePositionAsync(Guid courier, CancellationToken ct)
@@ -27,6 +27,11 @@ public sealed class GeoClient(HttpClient client, IConfiguration configuration)
     public Task<IResult> RegisterDestinationAsync(Guid customer, Guid order, MapPoint point, CancellationToken ct)
     {
         return SendAsync(HttpMethod.Put, $"internal/geo/destinations/{customer}/{order}", point, ct);
+    }
+
+    public Task<IResult> SearchAddressesAsync(string query, CancellationToken ct)
+    {
+        return SendAsync(HttpMethod.Get, "internal/geo/addresses?q=" + Uri.EscapeDataString(query), null, ct);
     }
 
     public Task<IResult> GetWarehouseAsync(CancellationToken ct)

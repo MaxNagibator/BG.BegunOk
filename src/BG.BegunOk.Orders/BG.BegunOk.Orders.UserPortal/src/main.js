@@ -188,12 +188,14 @@ createApp({
     }
 
     function selectDeliveryPoint() {
-      return run(async () => {
-        const { warehouse } = await api('logistic/customer/warehouse')
-        choosePoint(deliveryPoint.value ?? warehouse?.point, {
-          title: 'Точка доставки',
-          save: point => { deliveryPoint.value = point },
-        })
+      choosePoint(deliveryPoint.value, {
+        title: 'Точка доставки',
+        loadSettings: () => api('logistic/customer/warehouse'),
+        search: text => api('logistic/customer/addresses?' + new URLSearchParams({ q: text })),
+        save: (point, label) => {
+          deliveryPoint.value = point
+          if (label) address.value = label
+        },
       })
     }
 

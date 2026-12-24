@@ -210,16 +210,31 @@ services:
         PROJECT_PATH: BG.BegunOk.Logistic.Geo.Api/BG.BegunOk.Logistic.Geo.Api.csproj
     command: ["BG.BegunOk.Logistic.Geo.Api.dll"]
     depends_on:
+      track-builder:
+        condition: service_started
       geo-transfer:
         condition: service_completed_successfully
     environment:
       ASPNETCORE_URLS: http://+:8080
       ConnectionStrings__Geo: 'Host=db;Database=begunok_logistic_geo;Username=begunok;Password="${BEGUNOK_DB_PASSWORD:-begunok-local}"'
       Geo__InternalKey: *geo-key
+      Maps__TrackBuilderUrl: http://track-builder:8080/
+      Maps__YandexBrowserKey: "${BEGUNOK_YANDEX_BROWSER_KEY:-}"
+      Maps__TwoGisBrowserKey: "${BEGUNOK_2GIS_BROWSER_KEY:-}"
       Maps__ApiKey: "${BEGUNOK_MAPS_API_KEY:-}"
       Maps__Locality: "${BEGUNOK_MAPS_LOCALITY:-}"
       Maps__PickupLatitude: "${BEGUNOK_PICKUP_LATITUDE:-}"
       Maps__PickupLongitude: "${BEGUNOK_PICKUP_LONGITUDE:-}"
+
+  track-builder:
+    build: src/BG.BegunOk.Logistic/BG.BegunOk.Logistic.TrackBuilder
+    environment:
+      TRACK_BIND: 0.0.0.0
+      TRACK_DATA: /data/tomsk.json
+    volumes:
+      - ./src/BG.BegunOk.Logistic/BG.BegunOk.Logistic.TrackBuilder/data:/data:ro
+    ports:
+      - "127.0.0.1:5181:8080"
 
   logistic-arm:
     build:

@@ -9,6 +9,17 @@ public sealed class RouteProvider(HttpClient client, IConfiguration configuratio
 {
     private string? Key => configuration["Maps:ApiKey"];
 
+    public async Task<JsonElement?> SearchAddressesAsync(string query, CancellationToken ct)
+    {
+        if (!Uri.TryCreate(configuration["Maps:TrackBuilderUrl"], UriKind.Absolute, out var address))
+            return null;
+
+        var target = new Uri(address, "addresses?q=" + Uri.EscapeDataString(query));
+        using var request = new HttpRequestMessage(HttpMethod.Get, target);
+        using var json = await SendAsync(request, ct);
+        return json?.RootElement.Clone();
+    }
+
     public async Task<MapPoint?> GeocodeAsync(string address, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(Key))
@@ -37,11 +48,15 @@ public sealed class RouteProvider(HttpClient client, IConfiguration configuratio
     public async Task<(MapPoint[] Track, RouteLegResponse[] Legs)> RouteAsync(
         MapPoint[] points, string[] labels, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(Key))
+        var local = configuration["Maps:TrackBuilderUrl"];
+        if (string.IsNullOrWhiteSpace(local) && string.IsNullOrWhiteSpace(Key))
             return ([], []);
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, "v2/directions/foot-walking/geojson");
-        request.Headers.TryAddWithoutValidation("Authorization", Key);
+        const string endpoint = "v2/directions/foot-walking/geojson";
+        using var request = new HttpRequestMessage(HttpMethod.Post, string.IsNullOrWhiteSpace(local)
+            ? endpoint : new Uri(new Uri(local), endpoint).ToString());
+        if (string.IsNullOrWhiteSpace(local))
+            request.Headers.TryAddWithoutValidation("Authorization", Key);
         request.Content = JsonContent.Create(new
         {
             coordinates = points.Select(point => new[] { point.Longitude, point.Latitude }),

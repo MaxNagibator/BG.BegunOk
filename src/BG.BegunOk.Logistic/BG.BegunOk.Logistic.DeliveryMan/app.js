@@ -9,26 +9,96 @@ let deliveries = []
 let busy = false
 let watchId = null
 let lastSent = 0
+let lastPosition = null
+let manualPosition = false
+let sendingPosition = Promise.resolve()
 
 function stopPosition() {
-  if (watchId === null) return
-  navigator.geolocation.clearWatch(watchId)
-  watchId = null
+  if (watchId === null && !manualPosition) return
+  pauseGps()
+  manualPosition = false
+  lastPosition = null
   byId('share-position').textContent = 'Передавать геопозицию'
-  if (token) fetch(route + '/position', {
-    method: 'DELETE', headers: { Authorization: 'Bearer ' + token }, keepalive: true
-  }).catch(() => {})
+  const accessToken = token
+  if (accessToken) sendingPosition = sendingPosition.then(() => fetch(route + '/position', {
+    method: 'DELETE', headers: { Authorization: 'Bearer ' + accessToken }, keepalive: true
+  })).catch(() => {})
+}
+
+function pauseGps() {
+  if (watchId !== null) navigator.geolocation.clearWatch(watchId)
+  watchId = null
+}
+
+function openManualPosition() {
+  if (!window.L) { notify('Карта не загрузилась. Обновите страницу.'); return }
+  const dialog = element('dialog')
+  dialog.style.width = 'min(94vw, 680px)'
+  const mapPanel = element('div')
+  mapPanel.style.height = 'min(45vh, 360px)'
+  const status = element('p', 'Нажмите на карту, чтобы поставить точку.')
+  status.setAttribute('role', 'status')
+  const actions = element('div', null, 'actions')
+  const cancel = action('Отмена', () => dialog.close(), true)
+  let point
+  const save = action('Отправить позицию', async () => {
+    save.disabled = cancel.disabled = true
+    try {
+      pauseGps()
+      byId('share-position').textContent = 'Передавать геопозицию'
+      await sendingPosition.catch(() => {})
+      if (!token) { dialog.close(); return }
+      sendingPosition = api(route + '/position?manual=true', 'PUT', point)
+      try { await sendingPosition } finally { sendingPosition = Promise.resolve() }
+      manualPosition = true
+      lastPosition = point
+      byId('share-position').textContent = 'Скрыть мою позицию'
+      notify('')
+      dialog.close()
+    } catch (error) {
+      status.textContent = error.message
+      save.disabled = cancel.disabled = false
+    }
+  })
+  save.disabled = true
+  actions.append(cancel, save)
+  dialog.append(element('h2', 'Моя тестовая позиция'), status, mapPanel, actions)
+  document.body.append(dialog)
+  dialog.showModal()
+
+  const center = lastPosition ?? { latitude: 56.4846, longitude: 84.9491 }
+  const map = window.L.map(mapPanel).setView([center.latitude, center.longitude], 15)
+  window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+  }).addTo(map)
+  let marker
+  map.on('click', ({ latlng }) => {
+    if (cancel.disabled) return
+    point = { latitude: Number(latlng.lat.toFixed(6)), longitude: Number(latlng.lng.toFixed(6)) }
+    if (marker) marker.setLatLng(latlng)
+    else marker = window.L.circleMarker(latlng, { radius: 8, interactive: false }).addTo(map)
+    status.textContent = 'Точка: ' + point.latitude.toFixed(6) + ', ' + point.longitude.toFixed(6)
+    save.disabled = false
+  })
+  dialog.addEventListener('cancel', event => { if (cancel.disabled) event.preventDefault() })
+  dialog.addEventListener('close', () => { map.remove(); dialog.remove() }, { once: true })
 }
 
 function togglePosition() {
-  if (watchId !== null) return stopPosition()
+  if (watchId !== null || manualPosition) return stopPosition()
   if (!navigator.geolocation) { notify('Геопозиция доступна по HTTPS или на localhost.'); return }
   lastSent = 0
   watchId = navigator.geolocation.watchPosition(async ({ coords }) => {
     if (watchId === null || !token || Date.now() - lastSent < 10000) return
     lastSent = Date.now()
     try {
-      await api(route + '/position', 'PUT', { latitude: coords.latitude, longitude: coords.longitude })
+      const point = { latitude: coords.latitude, longitude: coords.longitude }
+      sendingPosition = sendingPosition.catch(() => {}).then(async () => {
+        if (watchId === null || !token) return
+        await api(route + '/position', 'PUT', point)
+        if (watchId !== null) lastPosition = point
+      })
+      await sendingPosition
     } catch (error) { notify(error.message) }
   }, error => {
     notify(error.code === 1 ? 'Разрешите доступ к геопозиции.' : 'Телефон пока не определил координаты.')
@@ -171,6 +241,7 @@ byId('login-form').addEventListener('submit', event => {
   })
 })
 byId('logout').addEventListener('click', () => { notify(''); signOut() })
+byId('manual-position').addEventListener('click', openManualPosition)
 byId('share-position').addEventListener('click', togglePosition)
 byId('refresh').addEventListener('click', () => run(refresh))
 byId('filter').addEventListener('change', render)

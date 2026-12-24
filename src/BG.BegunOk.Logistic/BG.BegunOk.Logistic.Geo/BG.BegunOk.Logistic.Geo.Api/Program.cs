@@ -20,6 +20,7 @@ internalApi.MapPut("/couriers/{courierId:guid}/position", GeoEndpoints.SavePosit
 internalApi.MapDelete("/couriers/{courierId:guid}/position", GeoEndpoints.DeletePositionAsync);
 internalApi.MapPost("/route", GeoEndpoints.GetRouteAsync);
 internalApi.MapPut("/destinations/{customerId:guid}/{orderId:guid}", GeoEndpoints.RegisterDestinationAsync);
+internalApi.MapGet("/addresses", GeoEndpoints.SearchAddressesAsync);
 internalApi.MapGet("/warehouse", GeoEndpoints.GetWarehouseAsync);
 internalApi.MapPut("/warehouse", GeoEndpoints.SaveWarehouseAsync);
 app.Run();

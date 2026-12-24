@@ -64,7 +64,7 @@ public sealed class TrackingControllerTests(ApiFixture fixture)
         var dispatch = new DispatchClient(courierHttp, courier: true);
         using var ready = await picker.ReadyAsync(customer, order);
         using var claimed = await dispatch.ApplyAsync(customer, order, "claim");
-        using var sent = await courierHttp.PutAsJsonAsync("/api/logistic/courier/position",
+        using var sent = await courierHttp.PutAsJsonAsync("/api/logistic/courier/position?manual=true",
             new { latitude = 56.48, longitude = 84.95 });
 
         // Act

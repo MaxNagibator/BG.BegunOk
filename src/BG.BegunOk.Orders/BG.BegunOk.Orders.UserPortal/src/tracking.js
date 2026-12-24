@@ -1,4 +1,6 @@
-﻿let opened
+﻿import { loadLeaflet } from './mapLayers.js'
+
+let opened
 export function openTracking(load) {
   opened?.close()
   const dialog = document.createElement('dialog')
@@ -29,7 +31,8 @@ export function openTracking(load) {
       if (result.message) summary.push(result.message)
       status.textContent = summary.join(' · ')
       const markers = [['Пункт выдачи', result.pickup], ['Адрес доставки', result.destination], ['Курьер', result.courier]].filter(([, point]) => point)
-      const leaflet = window.L
+      const leaflet = await loadLeaflet()
+      if (!dialog.open) return
       if (!leaflet || !markers.length) return
       panel.hidden = false
       const newMap = !map

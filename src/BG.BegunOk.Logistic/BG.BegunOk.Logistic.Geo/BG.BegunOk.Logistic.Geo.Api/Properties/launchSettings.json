@@ -1,0 +1,12 @@
+{
+  "profiles": {
+    "BG.BegunOk.Logistic.Geo.Api": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      },
+      "applicationUrl": "https://localhost:61737;http://localhost:61738"
+    }
+  }
+}

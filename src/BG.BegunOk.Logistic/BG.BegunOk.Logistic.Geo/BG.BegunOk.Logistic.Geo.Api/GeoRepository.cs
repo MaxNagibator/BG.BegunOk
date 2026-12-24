@@ -7,14 +7,14 @@ namespace BG.BegunOk.Logistic.Geo.Api;
 /// </summary>
 public sealed class GeoRepository(NpgsqlDataSource dataSource)
 {
-    public Task SavePositionAsync(Guid courier, MapPoint point, CancellationToken ct)
+    public Task SavePositionAsync(Guid courier, MapPoint point, CancellationToken ct, bool manual)
     {
         return WriteAsync("""
             INSERT INTO public.courier_positions (courier_id, latitude, longitude) VALUES ($1, $2, $3)
             ON CONFLICT (courier_id) DO UPDATE SET latitude = EXCLUDED.latitude,
                 longitude = EXCLUDED.longitude, updated_at = clock_timestamp()
-            WHERE courier_positions.updated_at < clock_timestamp() - interval '3 seconds'
-            """, ct, courier, point.Latitude, point.Longitude);
+            WHERE $4 OR courier_positions.updated_at < clock_timestamp() - interval '3 seconds'
+            """, ct, courier, point.Latitude, point.Longitude, manual);
     }
 
     public Task DeletePositionAsync(Guid courier, CancellationToken ct)
