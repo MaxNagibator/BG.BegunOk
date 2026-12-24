@@ -1,4 +1,4 @@
-﻿import { computed, createApp, onMounted, ref } from 'vue'
+﻿import { computed, createApp, onMounted, onUnmounted, ref, watch } from 'vue'
 import template from './portal.html?raw'
 import './style.css'
 
@@ -13,9 +13,9 @@ const sessionKey = 'begunok.orders.portal.session'
 
 function restoreSession() {
   try {
-    const saved = JSON.parse(sessionStorage.getItem(sessionKey))
+    const saved = JSON.parse(localStorage.getItem(sessionKey))
     if (saved?.accessToken && Date.parse(saved.expiresAt) > Date.now()) return saved
-    sessionStorage.removeItem(sessionKey)
+    localStorage.removeItem(sessionKey)
   } catch {
     // The portal can still be used with an in-memory session.
   }
@@ -24,8 +24,8 @@ function restoreSession() {
 
 function storeSession(session) {
   try {
-    if (session) sessionStorage.setItem(sessionKey, JSON.stringify(session))
-    else sessionStorage.removeItem(sessionKey)
+    if (session) localStorage.setItem(sessionKey, JSON.stringify(session))
+    else localStorage.removeItem(sessionKey)
   } catch {
     // Storage may be disabled in the browser.
   }
@@ -38,6 +38,39 @@ createApp({
     const cart = ref({})
     const stock = ref(null)
     const orders = ref([])
+    const deliveryInfo = ref({})
+    let polling = false
+    let deliveryTimer
+
+    async function refreshDeliveryInfo() {
+      if (polling || page.value !== 'account' || session.value?.accountType !== 'customer') return
+      polling = true
+      const account = session.value
+      try {
+        const active = orders.value.filter(order =>
+          !['delivered', 'cancelled'].includes(deliveryInfo.value[order.id]?.status ?? order.status))
+        await Promise.all(active.map(async order => {
+          try {
+            const info = await api('logistic/customer/' + order.id + '/summary')
+            if (session.value === account) deliveryInfo.value[order.id] = info
+          } catch {
+            if (session.value === account && deliveryInfo.value[order.id])
+              deliveryInfo.value[order.id] = { status: deliveryInfo.value[order.id].status }
+          }
+        }))
+      } finally { polling = false }
+    }
+
+    function deliveryEta(order) {
+      const arrival = Date.parse(deliveryInfo.value[order.id]?.estimatedArrival)
+      if (!Number.isFinite(arrival)) return ''
+      const minutes = Math.ceil((arrival - Date.now()) / 60000)
+      return minutes > 1 ? 'Курьер будет примерно через ' + minutes + ' мин.' : 'Курьер будет примерно через минуту.'
+    }
+
+    watch([page, orders], refreshDeliveryInfo)
+    onMounted(() => { deliveryTimer = setInterval(refreshDeliveryInfo, 30000) })
+    onUnmounted(() => clearInterval(deliveryTimer))
     const session = ref(restoreSession())
     const category = ref('Все')
     const query = ref('')
@@ -165,6 +198,7 @@ createApp({
       password.value = ''
       page.value = 'catalog'
       orders.value = []
+      deliveryInfo.value = {}
       address.value = ''
       deliveryPoint.value = null
       checkoutAttempt = null
@@ -270,12 +304,12 @@ createApp({
       products, cart, orders, session, category, query, page, address, email, password,
       registering, busy, catalogError, error, paymentMethod, completedOrder, categories, filtered, lines, total,
       fullName, profileSaved, deliveryPoint, selectDeliveryPoint,
-      trackOrder, available, canAdd, isShort, change, refreshCatalog, signIn, signOut, showAccount, showProfile, saveProfile, checkout, pay,
+      trackOrder, deliveryInfo, deliveryEta, available, canAdd, isShort, change, refreshCatalog, signIn, signOut, showAccount, showProfile, saveProfile, checkout, pay,
       paymentLabel: method => ({ card: 'Тестовая карта', sbp: 'Тестовый СБП' })[method] ?? 'Тестовая оплата',
       money: value => currency.format(value),
       date: value => new Date(value).toLocaleString('ru-RU', { dateStyle: 'medium', timeStyle: 'short' }),
       orderStatus: value => ({
-        accepted: 'Принят', assembling: 'Собирается', out_for_delivery: 'В пути',
+        accepted: 'Принят', assembling: 'Собирается', ready: 'Готов к доставке', courier_assigned: 'Курьер едет за заказом', out_for_delivery: 'Курьер в пути',
         delivered: 'Доставлен', cancelled: 'Отменён',
       })[value] ?? value,
     }

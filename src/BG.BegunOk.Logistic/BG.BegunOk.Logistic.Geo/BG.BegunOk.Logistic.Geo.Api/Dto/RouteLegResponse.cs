@@ -1,4 +1,4 @@
-﻿namespace BG.BegunOk.Logistic.Geo.Api;
+﻿namespace BG.BegunOk.Logistic.Geo.Api.Dto;
 
 /// <summary>
 /// Длина и время отдельного участка пешего маршрута.

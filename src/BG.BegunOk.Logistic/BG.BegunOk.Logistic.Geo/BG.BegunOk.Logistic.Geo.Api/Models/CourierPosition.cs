@@ -1,4 +1,4 @@
-﻿namespace BG.BegunOk.Logistic.Geo.Api;
+﻿namespace BG.BegunOk.Logistic.Geo.Api.Models;
 
 /// <summary>
 /// Геопозиция и время её получения.

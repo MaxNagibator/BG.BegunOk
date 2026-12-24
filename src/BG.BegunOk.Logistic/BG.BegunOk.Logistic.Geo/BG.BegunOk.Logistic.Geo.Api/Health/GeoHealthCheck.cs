@@ -1,6 +1,8 @@
-﻿using Microsoft.Extensions.Diagnostics.HealthChecks;
+﻿using BG.BegunOk.Logistic.Geo.Api.Repositories;
 
-namespace BG.BegunOk.Logistic.Geo.Api;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
+
+namespace BG.BegunOk.Logistic.Geo.Api.Health;
 
 /// <summary>
 /// Проверяет доступность таблиц отдельной базы Geo.

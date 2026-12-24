@@ -22,6 +22,7 @@ public static class TrackingController
             policy.RequireClaim("account_type", "customer")
                 .RequireAssertion(context => Guid.TryParse(context.User.FindFirstValue("sub"), out var id) && id != Guid.Empty));
         customer.MapGet("/{orderId:guid}/tracking", GetCustomerAsync);
+        customer.MapGet("/{orderId:guid}/summary", GetCustomerSummaryAsync);
         customer.MapPut("/{orderId:guid}/destination", RegisterDestinationAsync);
         customer.MapGet("/addresses", SearchAddressesAsync);
         customer.MapGet("/warehouse", GetWarehouseAsync);
@@ -94,6 +95,29 @@ public static class TrackingController
         return TrackAsync(customer, orderId, customer, "customer", context, store, geo, ct);
     }
 
+    private static async Task<IResult> GetCustomerSummaryAsync(Guid orderId, ClaimsPrincipal user, HttpContext context,
+        BG.BegunOk.Logistic.Bll.Services.DeliveryService deliveries, GeoClient geo, CancellationToken ct)
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        var customer = Actor(user);
+        var delivery = await deliveries.GetDeliveryAsync(customer, orderId, ct);
+        if (delivery is null)
+            return Results.NotFound();
+        if (delivery.Status == "assigned")
+            return await geo.RouteAsync(customer, orderId,
+                new TrackingOrder(delivery.Order.Address, delivery.CourierId, delivery.PickedUpAt.HasValue),
+                ct, customerView: true, summaryOnly: true);
+
+        var status = delivery.Status switch
+        {
+            "processing" => "assembling",
+            "ready" => "ready",
+            "delivered" => "delivered",
+            _ => "accepted"
+        };
+        return Results.Ok(new { Status = status });
+    }
+
     private static async Task<IResult> TrackAsync(Guid customer, Guid order, Guid viewer, string role, HttpContext context,
         PostgresTrackingRepository store, GeoClient geo, CancellationToken ct)
     {
@@ -102,7 +126,7 @@ public static class TrackingController
         if (delivery is null)
             return Results.NotFound();
 
-        return await geo.RouteAsync(customer, order, delivery, ct);
+        return await geo.RouteAsync(customer, order, delivery, ct, customerView: role == "customer");
     }
 
     private static Guid Actor(ClaimsPrincipal user)

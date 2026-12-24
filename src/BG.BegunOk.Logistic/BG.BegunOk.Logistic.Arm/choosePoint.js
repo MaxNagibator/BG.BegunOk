@@ -59,6 +59,7 @@
   let point
   let marker
   const map = leaflet.map(panel).setView(initial ? [initial.latitude, initial.longitude] : [55, 60], initial ? 15 : 3)
+  map.attributionControl.setPrefix(false)
   leaflet.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
   }).addTo(map)

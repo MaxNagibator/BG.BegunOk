@@ -1,6 +1,9 @@
-﻿using System.Text.Json;
+﻿using BG.BegunOk.Logistic.Geo.Api.Models;
+using BG.BegunOk.Logistic.Geo.Api.Dto;
 
-namespace BG.BegunOk.Logistic.Geo.Api;
+using System.Text.Json;
+
+namespace BG.BegunOk.Logistic.Geo.Api.Clients;
 
 /// <summary>
 /// Геокодирует адреса и прокладывает пешие маршруты через openrouteservice.
@@ -57,11 +60,12 @@ public sealed class RouteProvider(HttpClient client, IConfiguration configuratio
             ? endpoint : new Uri(new Uri(local), endpoint).ToString());
         if (string.IsNullOrWhiteSpace(local))
             request.Headers.TryAddWithoutValidation("Authorization", Key);
-        request.Content = JsonContent.Create(new
+        var payload = JsonSerializer.Serialize(new
         {
             coordinates = points.Select(point => new[] { point.Longitude, point.Latitude }),
             instructions = false
         });
+        request.Content = new StringContent(payload, System.Text.Encoding.UTF8, "application/json");
         using var json = await SendAsync(request, ct);
         if (json is null)
             return ([], []);

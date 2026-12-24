@@ -1,4 +1,4 @@
-﻿const cacheName = 'begunok-courier-shell-v3'
+﻿const cacheName = 'begunok-courier-shell-v5'
 const shell = ['/', '/app.js', '/tracking.js', '/style.css', '/manifest.json', '/icon-192.png', '/icon-512.png']
 
 self.addEventListener('install', event => {

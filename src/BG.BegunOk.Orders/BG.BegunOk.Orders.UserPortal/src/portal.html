@@ -89,9 +89,11 @@
       <p>{{ session.fullName || session.email }}</p>
       <p v-if="session.accountType === 'customer' && !orders.length">{{ busy ? 'Загружаем заказы…' : 'Заказов пока нет.' }}</p>
       <article class="order" v-for="order in orders" :key="order.id">
-        <button type="button" @click="trackOrder(order)">Где курьер</button>
         <div class="row"><strong>№ {{ order.id.slice(0, 8) }}</strong><strong>{{ money(order.total) }}</strong></div>
-        <p>{{ date(order.createdAt) }} · {{ orderStatus(order.status) }}</p>
+        <p>{{ date(order.createdAt) }} · <strong>{{ orderStatus(deliveryInfo[order.id]?.status ?? order.status) }}</strong></p>
+        <p v-if="deliveryEta(order)" role="status">{{ deliveryEta(order) }}</p>
+        <button v-if="['courier_assigned', 'out_for_delivery'].includes(deliveryInfo[order.id]?.status ?? order.status)"
+          type="button" @click="trackOrder(order)">Где курьер</button>
         <p>{{ order.address }}</p>
         <ul><li v-for="item in order.items" :key="item.productId">{{ item.name }} × {{ item.quantity }}</li></ul>
         <small>{{ paymentLabel(order.paymentMethod) }}</small>

@@ -218,7 +218,6 @@ services:
       ASPNETCORE_URLS: http://+:8080
       ConnectionStrings__Geo: 'Host=db;Database=begunok_logistic_geo;Username=begunok;Password="${BEGUNOK_DB_PASSWORD:-begunok-local}"'
       Geo__InternalKey: *geo-key
-      Maps__TrackBuilderUrl: http://track-builder:8080/
       Maps__YandexBrowserKey: "${BEGUNOK_YANDEX_BROWSER_KEY:-}"
       Maps__TwoGisBrowserKey: "${BEGUNOK_2GIS_BROWSER_KEY:-}"
       Maps__ApiKey: "${BEGUNOK_MAPS_API_KEY:-}"

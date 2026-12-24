@@ -50,7 +50,7 @@ public static class AuthController
 
     private static IResult SignedIn(Account account, AccessTokens tokens)
     {
-        var expiresAt = DateTime.UtcNow.AddHours(1);
+        var expiresAt = DateTime.UtcNow.AddDays(30);
         return Results.Ok(new
         {
             accessToken = tokens.Issue(account, expiresAt), expiresAt,

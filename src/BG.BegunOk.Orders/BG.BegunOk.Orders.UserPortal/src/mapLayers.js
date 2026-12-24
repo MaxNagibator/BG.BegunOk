@@ -94,6 +94,7 @@ export async function makeLayer(provider, host, initial, key, pick) {
   const leaflet = await loadLeaflet()
   if (!host.isConnected) return null
   const map = leaflet.map(host).setView(latLng(center), 15)
+  map.attributionControl.setPrefix(false)
   leaflet.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
   }).addTo(map)

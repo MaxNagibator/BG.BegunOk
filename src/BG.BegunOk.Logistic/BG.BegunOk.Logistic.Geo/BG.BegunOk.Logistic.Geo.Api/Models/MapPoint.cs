@@ -1,4 +1,4 @@
-﻿namespace BG.BegunOk.Logistic.Geo.Api;
+﻿namespace BG.BegunOk.Logistic.Geo.Api.Models;
 
 /// <summary>
 /// Географическая точка в градусах.

@@ -7,7 +7,7 @@ namespace BG.BegunOk.Logistic.Repo.Repositories;
 public sealed class PostgresDeliveryRepository(NpgsqlDataSource dataSource)
 {
     private const string Select = """
-        SELECT customer_id, order_id, payload, received_at, status, manager_id, courier_id, delivered_at, picker_id
+        SELECT customer_id, order_id, payload, received_at, status, manager_id, courier_id, delivered_at, picker_id, picked_up_at
         FROM public.deliveries
         """;
 
@@ -106,7 +106,8 @@ public sealed class PostgresDeliveryRepository(NpgsqlDataSource dataSource)
                 JsonSerializer.Deserialize<DeliveryOrder>(reader.GetString(2))!,
                 reader.GetFieldValue<DateTimeOffset>(3), reader.GetString(4),
                 reader.IsDBNull(5) ? null : reader.GetGuid(5), reader.IsDBNull(6) ? null : reader.GetGuid(6),
-                reader.IsDBNull(7) ? null : reader.GetFieldValue<DateTimeOffset>(7), ReadGuid(reader, 8)));
+                reader.IsDBNull(7) ? null : reader.GetFieldValue<DateTimeOffset>(7), ReadGuid(reader, 8),
+                reader.IsDBNull(9) ? null : reader.GetFieldValue<DateTimeOffset>(9)));
         return deliveries;
     }
 

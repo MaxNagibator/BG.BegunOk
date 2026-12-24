@@ -1,4 +1,6 @@
-﻿namespace BG.BegunOk.Logistic.Geo.Api;
+﻿using BG.BegunOk.Logistic.Geo.Api.Models;
+
+namespace BG.BegunOk.Logistic.Geo.Api.Dto;
 
 /// <summary>
 /// Актуальные точки, геометрия улиц и расчётное время прибытия.

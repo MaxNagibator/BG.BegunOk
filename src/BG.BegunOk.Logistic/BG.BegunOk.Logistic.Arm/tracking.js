@@ -35,8 +35,9 @@ export function openTracking(load) {
       const newMap = !map
       if (newMap) {
         map = leaflet.map(panel)
+        map.attributionControl.setPrefix(false)
         leaflet.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19,
-          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · <a href="https://openrouteservice.org/">openrouteservice</a>'
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         }).addTo(map)
         layer = leaflet.layerGroup().addTo(map)
       }

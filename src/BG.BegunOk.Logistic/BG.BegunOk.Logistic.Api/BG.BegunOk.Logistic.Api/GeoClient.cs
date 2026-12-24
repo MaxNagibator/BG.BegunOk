@@ -18,10 +18,10 @@ public sealed class GeoClient(HttpClient client, IConfiguration configuration)
         return SendAsync(HttpMethod.Delete, $"internal/geo/couriers/{courier}/position", null, ct);
     }
 
-    public Task<IResult> RouteAsync(Guid customer, Guid order, TrackingOrder delivery, CancellationToken ct)
+    public Task<IResult> RouteAsync(Guid customer, Guid order, TrackingOrder delivery, CancellationToken ct, bool customerView = false, bool summaryOnly = false)
     {
         return SendAsync(HttpMethod.Post, "internal/geo/route",
-            new { CustomerId = customer, OrderId = order, delivery.Address, delivery.CourierId, delivery.PickedUp }, ct);
+            new { CustomerId = customer, OrderId = order, delivery.Address, delivery.CourierId, delivery.PickedUp, CustomerView = customerView, SummaryOnly = summaryOnly }, ct);
     }
 
     public Task<IResult> RegisterDestinationAsync(Guid customer, Guid order, MapPoint point, CancellationToken ct)

@@ -68,6 +68,7 @@ function openManualPosition() {
 
   const center = lastPosition ?? { latitude: 56.4846, longitude: 84.9491 }
   const map = window.L.map(mapPanel).setView([center.latitude, center.longitude], 15)
+  map.attributionControl.setPrefix(false)
   window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
   }).addTo(map)
@@ -188,8 +189,8 @@ function render() {
       actions.append(action('Взять доставку', () => transition(delivery, 'claim')))
     }
     if (delivery.status === 'assigned') {
-      actions.append(action('Забрал заказ', () => transition(delivery, 'pickup')))
-      actions.append(action('Доставил', () => transition(delivery, 'complete')))
+      if (delivery.pickedUpAt) actions.append(action('Доставил', () => transition(delivery, 'complete')))
+      else actions.append(action('Забрал заказ', () => transition(delivery, 'pickup')))
     }
     if (delivery.deliveredAt) {
       card.append(element('small', 'Доставлен ' + new Date(delivery.deliveredAt).toLocaleString('ru-RU')))

@@ -1,6 +1,11 @@
-﻿using System.Globalization;
+﻿using BG.BegunOk.Logistic.Geo.Api.Clients;
+using BG.BegunOk.Logistic.Geo.Api.Repositories;
+using BG.BegunOk.Logistic.Geo.Api.Models;
+using BG.BegunOk.Logistic.Geo.Api.Dto;
 
-namespace BG.BegunOk.Logistic.Geo.Api;
+using System.Globalization;
+
+namespace BG.BegunOk.Logistic.Geo.Api.Controllers;
 
 /// <summary>
 /// Принимает координаты и строит маршруты для логистики.
@@ -108,9 +113,22 @@ public static class GeoEndpoints
 
         if (legs.Length == 0)
             message ??= "Пеший маршрут пока недоступен.";
-        return Results.Ok(new TrackingResponse(pickup, destination, courier, position?.UpdatedAt, track, legs,
-            courier is not null && legs.Length > 0
-                ? DateTimeOffset.UtcNow.AddSeconds(legs.Sum(leg => leg.Seconds)) : null, message));
+        var eta = courier is not null && legs.Length > 0
+            ? (DateTimeOffset?)DateTimeOffset.UtcNow.AddSeconds(legs.Sum(leg => leg.Seconds)) : null;
+        if (delivery.SummaryOnly)
+            return Results.Ok(new { Status = delivery.PickedUp ? "out_for_delivery" : "courier_assigned", EstimatedArrival = eta });
+
+        if (delivery.CustomerView)
+        {
+            pickup = null;
+            if (!delivery.PickedUp)
+            {
+                track = [];
+                legs = [];
+            }
+        }
+
+        return Results.Ok(new TrackingResponse(pickup, destination, courier, position?.UpdatedAt, track, legs, eta, message));
     }
 
     private static MapPoint? Pickup(IConfiguration settings)

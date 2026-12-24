@@ -1,6 +1,9 @@
 ﻿using System.Security.Cryptography;
 using System.Text;
-using BG.BegunOk.Logistic.Geo.Api;
+using BG.BegunOk.Logistic.Geo.Api.Clients;
+using BG.BegunOk.Logistic.Geo.Api.Controllers;
+using BG.BegunOk.Logistic.Geo.Api.Health;
+using BG.BegunOk.Logistic.Geo.Api.Repositories;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Npgsql;

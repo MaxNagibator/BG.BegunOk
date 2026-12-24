@@ -1,6 +1,8 @@
-﻿using Npgsql;
+﻿using BG.BegunOk.Logistic.Geo.Api.Models;
 
-namespace BG.BegunOk.Logistic.Geo.Api;
+using Npgsql;
+
+namespace BG.BegunOk.Logistic.Geo.Api.Repositories;
 
 /// <summary>
 /// Хранит геопозиции и подтверждённые координаты адресов в базе Geo.
@@ -9,6 +11,7 @@ public sealed class GeoRepository(NpgsqlDataSource dataSource)
 {
     public Task SavePositionAsync(Guid courier, MapPoint point, CancellationToken ct, bool manual)
     {
+        // todo postgis включить и хранить по людски
         return WriteAsync("""
             INSERT INTO public.courier_positions (courier_id, latitude, longitude) VALUES ($1, $2, $3)
             ON CONFLICT (courier_id) DO UPDATE SET latitude = EXCLUDED.latitude,
@@ -24,6 +27,7 @@ public sealed class GeoRepository(NpgsqlDataSource dataSource)
 
     public async Task<CourierPosition?> FindPositionAsync(Guid courier, CancellationToken ct)
     {
+        // todo логику с минутами из репы вынести на слой бизнеса
         await using var command = Command("""
             SELECT latitude, longitude, updated_at FROM public.courier_positions
             WHERE courier_id = $1 AND updated_at >= now() - interval '2 minutes'

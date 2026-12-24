@@ -4,8 +4,9 @@ import { openTracking } from './tracking.js'
 const route = '/api/logistic/dispatch'
 const session = 'begunok.logistics.dispatch'
 const byId = id => document.getElementById(id)
+const finishedStatuses = new Set(['delivered', 'cancelled', 'canceled', 'completed', 'closed', 'failed', 'returned'])
 const labels = { new: 'Новый', processing: 'В работе', ready: 'Готов к доставке', assigned: 'У курьера', delivered: 'Доставлен' }
-let token = sessionStorage.getItem(session)
+let token = localStorage.getItem(session)
 let employeeId = null
 let deliveries = []
 let couriers = []
@@ -34,7 +35,7 @@ function signOut() {
   employeeId = null
   deliveries = []
   couriers = []
-  sessionStorage.removeItem(session)
+  localStorage.removeItem(session)
   byId('deliveries').replaceChildren()
   showWorkspace(false)
 }
@@ -98,7 +99,10 @@ async function showHistory(delivery, list) {
 
 function render() {
   const filter = byId('filter').value
-  const visible = deliveries.filter(delivery => filter === 'all' || delivery.status === filter)
+  const visible = deliveries.filter(delivery => {
+    if (filter === 'active') return !finishedStatuses.has(delivery.status)
+    return filter === 'all' || delivery.status === filter
+  })
   const cards = visible.map(delivery => {
     const card = element('article', null, 'card')
     card.append(element('span', labels[delivery.status], 'status ' + delivery.status))
@@ -197,7 +201,7 @@ byId('login-form').addEventListener('submit', event => {
       const sessionResponse = await api('/api/auth/login', 'POST', Object.fromEntries(new FormData(form)))
       token = sessionResponse.accessToken
       await startSession()
-      sessionStorage.setItem(session, token)
+      localStorage.setItem(session, token)
     } catch (error) {
       signOut()
       throw error
